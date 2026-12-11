@@ -1,0 +1,7 @@
+# Progressive drift: two linear transitions of 26 weeks.
+scenario:
+  name: S3
+  kind: drift
+  change_weeks: [26, 78]
+  drift_length: 26
+  delta: 0.5        # half of the types exchange their fraud shares

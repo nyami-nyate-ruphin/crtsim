@@ -1,0 +1,57 @@
+# Default values (simulator specification, section 10).
+# Every run is base.yaml + one scenario file + one agent file + overrides.
+
+simulation:
+  weeks: 104                  # W, two years
+  declarations_per_week: 1000 # synthetic; to be replaced by the DGDA 2020 mean after NASREC clearance
+  poisson_volume: false
+
+world:
+  n_types: 8          # C* = C in v0-v3
+  fraud_rate: 0.04    # F; Kim et al. (2023) report 1.64%-8.16% in three African countries
+  alpha_phi: 0.5      # fraud concentrated in a few types (assumption)
+  alpha_q: 5.0        # fairly balanced flow (assumption)
+  q_min: 0.01         # every type keeps a non-zero share (H2)
+  mu_low: 0.5         # mean recovered amount per type ~ U(0.5, 2), rescaled to mean 1
+  mu_high: 2.0
+  sigma_r: 1.0        # heavy tail of recovered amounts (assumption)
+  kappa: 0.02         # inspection cost, normalised units
+  reward: revenue     # revenue | count
+
+features:
+  n_hs_groups: 20
+  n_origins: 12
+  n_offices: 6
+  n_modes: 4
+  channel_noise: 1.0
+  channel_shares: [0.10, 0.15, 0.05, 0.70]   # red, yellow, blue, green (illustrative)
+
+scenario:
+  name: S0
+  kind: stationary
+
+budget:
+  beta: 0.05          # studied: 0.01, 0.05, 0.10
+  levels: 10          # B
+
+profiles:
+  model: fixed
+  refit_period: 13    # L, one quarter
+
+agent:
+  name: random
+  params: {}
+
+evaluation:
+  epsilon: 0.10
+  smoothing: 4
+  coverage_window: 4
+
+logging:
+  level: full         # full | inspected_only | none
+
+run:
+  seed: 0
+  experiment: default
+  results_dir: results
+  overwrite: false

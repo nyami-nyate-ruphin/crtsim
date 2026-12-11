@@ -1,0 +1,6 @@
+# One abrupt rupture in the middle of the horizon.
+scenario:
+  name: S1
+  kind: abrupt
+  change_weeks: [52]
+  delta: 0.5        # half of the types exchange their fraud shares

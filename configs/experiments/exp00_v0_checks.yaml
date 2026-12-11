@@ -1,0 +1,10 @@
+# v0 sanity experiment: the two reference agents on every scenario and budget.
+experiment: exp00_v0_checks
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [random, informed]
+  budget.beta: [0.01, 0.05, 0.10]
+seeds: {start: 100, count: 20}   # evaluation seeds; tuning seeds are 0-9
+set:
+  logging.level: inspected_only

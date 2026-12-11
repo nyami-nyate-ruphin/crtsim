@@ -1,0 +1,6 @@
+# Recurrent regimes: two regimes alternate every 26 weeks.
+scenario:
+  name: S4
+  kind: recurrent
+  period: 26
+  delta: 0.5        # half of the types exchange their fraud shares

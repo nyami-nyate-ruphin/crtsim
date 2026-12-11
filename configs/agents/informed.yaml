@@ -1,0 +1,4 @@
+# Knows the true fraud parameters. For tests and sanity checks only.
+agent:
+  name: informed
+  params: {}

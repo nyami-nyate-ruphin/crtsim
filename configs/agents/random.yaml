@@ -1,0 +1,4 @@
+# Inspects each declaration with probability beta (default rate).
+agent:
+  name: random
+  params: {}

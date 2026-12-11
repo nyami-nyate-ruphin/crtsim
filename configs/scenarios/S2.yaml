@@ -1,0 +1,6 @@
+# Frequent ruptures, one per quarter.
+scenario:
+  name: S2
+  kind: periodic
+  period: 13
+  delta: 0.5        # half of the types exchange their fraud shares
