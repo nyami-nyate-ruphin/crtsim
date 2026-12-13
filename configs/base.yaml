@@ -1,22 +1,23 @@
-# Default values (simulator specification, section 10).
+# Default values (simulator specification v2.0, section 10).
 # Every run is base.yaml + one scenario file + one agent file + overrides.
+# Source tags (principle P7) are in the `sources` section at the end.
 
 simulation:
-  weeks: 104                  # W, two years
-  declarations_per_week: 1000 # synthetic; to be replaced by the DGDA 2020 mean after NASREC clearance
+  weeks: 104
+  declarations_per_week: 1000   # IM4 declarations; to be calibrated on DGDA after NASREC clearance
   poisson_volume: false
 
 world:
-  n_types: 8          # C* = C in v0-v3
-  fraud_rate: 0.04    # F; Kim et al. (2023) report 1.64%-8.16% in three African countries
-  alpha_phi: 0.5      # fraud concentrated in a few types (assumption)
-  alpha_q: 5.0        # fairly balanced flow (assumption)
-  q_min: 0.01         # every type keeps a non-zero share (H2)
-  mu_low: 0.5         # mean recovered amount per type ~ U(0.5, 2), rescaled to mean 1
+  n_types: 8
+  fraud_rate: 0.04       # Kim et al. (2023): 1.64%-8.16% in three African countries
+  alpha_phi: 0.5
+  alpha_q: 5.0
+  q_min: 0.01
+  mu_low: 0.5
   mu_high: 2.0
-  sigma_r: 1.0        # heavy tail of recovered amounts (assumption)
-  kappa: 0.02         # inspection cost, normalised units
-  reward: revenue     # revenue | count
+  sigma_r: 1.0
+  reward: revenue
+  theta_concentration: 1.0
 
 features:
   n_hs_groups: 20
@@ -24,19 +25,69 @@ features:
   n_offices: 6
   n_modes: 4
   channel_noise: 1.0
-  channel_shares: [0.10, 0.15, 0.05, 0.70]   # red, yellow, blue, green (illustrative)
+  channel_shares: [0.05, 0.08, 0.01, 0.86]   # simulated SYDONIA: red, yellow, blue, green
+
+rules:                    # principle from DGDA staff; values are assumptions
+  green_groups: [17, 18, 19]
+  red_groups: [15, 16]
+  green_share: 0.15
+  red_share: 0.04
+  share_spread: 40.0
+
+operators:
+  n_brokers: 40
+  complicity_a: 0.5
+  complicity_b: 8.0
+  complicity_multiplier: 3.0
+  initial_importers: 1500
+  initial_shares: [0.4, 0.6, 0.0]   # regular, occasional, fugitive
+  initial_max_age: 260
+  new_per_week: 20.0
+  new_shares: [0.2, 0.5, 0.3]
+  fugitive_mean_life: 3.0
+  activity: [1.0, 0.1, 1.0]
+  risk: [0.6, 1.0, 3.0]
+  recovery: [0.9, 0.6, 0.0]          # psi
+  max_brokers_per_importer: 2
+
+channels:                 # V, B, J, R
+  kappa: [0.0, 0.02, 0.01, 0.03]
+  tau_days: [0.0, 0.0, 1.0, 3.0]     # consistent with DGDA average clearance times (1-3 days)
+  omega: 0.002
+  detection_collusion:               # fraud types: value, tariff, quantity, origin
+    B: [0.7, 0.5, 0.4, 0.6]
+    J: [0.6, 0.3, 0.2, 0.5]
+    R: [0.8, 0.85, 0.9, 0.6]
+  detection_importer_only:
+    B: [0.7, 0.5, 0.3, 0.6]
+    J: [0.35, 0.2, 0.15, 0.3]
+    R: [0.75, 0.85, 0.9, 0.5]
+
+capacities:               # shares of the weekly flow
+  doc: 0.12
+  vis: 0.06
+  pca: 0.01
+  levels: 4
+  fugitive_reserve: 0.05
+  reserve_release: 0.75
+
+registry:
+  fugitive_max_age: 8
+  fugitive_max_declarations: 3
+  occasional_rate: 0.5
+  min_controls: 2
+  irregular_threshold: 0.2
+
+labels:
+  pca_delay_weeks: 26     # DGDA: post-clearance control within three years
 
 scenario:
   name: S0
   kind: stationary
 
-budget:
-  beta: 0.05          # studied: 0.01, 0.05, 0.10
-  levels: 10          # B
-
 profiles:
   model: fixed
-  refit_period: 13    # L, one quarter
+  refit_period: 13
 
 agent:
   name: random
@@ -45,13 +96,26 @@ agent:
 evaluation:
   epsilon: 0.10
   smoothing: 4
-  coverage_window: 4
+  coverage_window: 13
 
 logging:
-  level: full         # full | inspected_only | none
+  level: full
 
 run:
   seed: 0
   experiment: default
   results_dir: results
   overwrite: false
+
+sources:
+  simulation: assumption
+  world: assumption
+  features: assumption
+  rules: dgda_staff
+  operators: assumption
+  channels: dgda_procedure
+  detection: assumption
+  capacities: assumption
+  registry: proposal
+  labels: dgda_procedure
+  exploration: wto_tfa

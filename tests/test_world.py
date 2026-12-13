@@ -56,18 +56,23 @@ def test_common_random_numbers(cfg_factory):
     w1, w2 = World(cfg, s1), World(cfg, s2)
     for week in range(5):
         b1, b2 = w1.week_batch(week), w2.week_batch(week)
-        assert np.array_equal(b1.types, b2.types)
-        assert np.array_equal(b1.uniforms, b2.uniforms)
+        for name in ("types", "importers", "brokers", "regimes", "fraud", "u_detect", "u_recover"):
+            assert np.array_equal(getattr(b1, name), getattr(b2, name)), name
         assert np.array_equal(b1.recovered, b2.recovered)
-        for key in b1.features:
-            assert np.array_equal(b1.features[key], b2.features[key])
+        assert np.array_equal(b1.features, b2.features)
 
 
 def test_channel_shares(cfg_factory):
+    """Simulated SYDONIA channel: red by rule -> red, green by rule -> green,
+    configured shares among discretionary declarations."""
     cfg = cfg_factory()
     batch = World(cfg, make_streams(0)).week_batch(0)
-    shares = np.bincount(batch.features["channel"], minlength=4) / batch.size
-    assert np.allclose(shares, cfg.features.channel_shares, atol=1 / batch.size + 1e-9)
+    channel = batch.features[:, batch.feature_names.index("channel")].astype(int)
+    assert np.all(channel[batch.regimes == 1] == 0)
+    assert np.all(channel[batch.regimes == 0] == 3)
+    disc = batch.regimes == 2
+    shares = np.bincount(channel[disc], minlength=4) / disc.sum()
+    assert np.allclose(shares, cfg.features.channel_shares, atol=1 / disc.sum() + 1e-9)
 
 
 def test_ruptures_keep_fraud_concentration(cfg_factory):
@@ -89,3 +94,25 @@ def test_partial_derangement():
         perm = partial_derangement(8, delta, rng)
         assert sorted(perm) == list(range(8))
         assert (perm != np.arange(8)).sum() == moved
+
+
+def test_batch_shares_follow_configuration(cfg_factory):
+    """Regimes, fraud and simulated SYDONIA channels near their configured shares."""
+    cfg = cfg_factory("S0", **{"simulation.declarations_per_week": 2000})
+    world = World(cfg, make_streams(3))
+    world.initial_history()
+    batches = [world.week_batch(w) for w in range(10)]
+    regimes = np.concatenate([b.regimes for b in batches])
+    fraud = np.concatenate([b.fraud for b in batches])
+    assert abs((regimes == 0).mean() - cfg.rules.green_share) < 0.05
+    assert abs((regimes == 1).mean() - cfg.rules.red_share) < 0.02
+    assert abs(fraud.mean() - cfg.world.fraud_rate) < 0.015
+
+
+def test_psi_is_zero_for_fugitives(cfg_factory):
+    world = World(cfg_factory("S0"), make_streams(4))
+    world.initial_history()
+    for w in range(6):
+        b = world.week_batch(w)
+        assert np.all(b.psi[b.importer_types == 2] == 0)
+        assert np.all(b.psi[b.importer_types != 2] > 0)

@@ -1,0 +1,5 @@
+# Reconstructed channel rule (proposal): follows SYDONIA during a warm-up,
+# then a decision tree learnt on (attributes -> channel).
+agent:
+  name: rule_tree
+  params: {warmup_weeks: 8, max_depth: 6}

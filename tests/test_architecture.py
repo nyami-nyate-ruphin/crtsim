@@ -57,3 +57,11 @@ def test_dependency_rules():
 def test_agents_only_see_interfaces():
     for path in (PACKAGE / "agents").rglob("*.py"):
         assert crtsim_imports(path) <= {"interfaces", "agents"}, path.name
+
+
+def test_registry_does_not_see_the_world():
+    """Operator records hold only what customs knows (spec v2.0, 3.2)."""
+    path = PACKAGE / "env" / "registry.py"
+    assert not crtsim_imports(path) & {"world", "profiles"}
+    for name in ("customs_env.py", "capacities.py", "legal_rules.py", "label_queue.py"):
+        assert "world" not in crtsim_imports(PACKAGE / "env" / name), name

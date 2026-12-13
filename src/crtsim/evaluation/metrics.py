@@ -1,11 +1,11 @@
-"""Weekly metrics, dynamic regret and recovery time (spec, section 7).
+"""Weekly measures, dynamic regret and recovery time (formulation v2.3, 5.2; spec v2.0, 7.2).
 
-Regret is computed in expectation given the decisions taken, eq. (S5):
+Regret is computed on the agent's own decisions (mandatory reds are shared by
+the agent and the oracle), in expectation given the decisions taken:
 
-    Reg_w = N_w J*_w - sum_{t in w} a_t (p_w(k_t) mu_w(k_t) - kappa)
+    Reg_w = J*_w (weekly LP value) - sum_{agent decisions} g(i, a_i)
 
-Summed over weeks it gives the dynamic regret of eq. (16). The realised
-version (with y_t R_t) is kept as a check.
+Summed over weeks it gives the dynamic regret, eq. (19).
 """
 
 from __future__ import annotations
@@ -15,84 +15,85 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from crtsim.evaluation.oracle import clairvoyant_value, expected_gain, oracle_rate
-from crtsim.interfaces import WeekParams, WeekRecord
+from crtsim.interfaces import B, J, R, REGIME_GREEN, V, WeekRecord
 
 
-def week_metrics(
-    record: WeekRecord,
-    params: WeekParams,
-    kappa: float,
-    n_types: int,
-    estimates: Optional[np.ndarray] = None,
-) -> tuple[dict, np.ndarray, np.ndarray]:
-    """One row of weekly.csv, plus arrivals and inspections per profile."""
-    n = int(record.types.shape[0])
-    capacity = int(record.capacity)
-    gain = expected_gain(params, kappa)
-    j_star, _ = oracle_rate(params, kappa, capacity / n)   # effective capacity K_w / N_w
-    oracle_total = n * j_star
-    type_counts = np.bincount(record.types, minlength=n_types)
-
-    inspected = record.actions == 1
-    reward_expected = float(gain[record.types][inspected].sum())
-    reward_realised = float(record.rewards.sum())
-
-    arrivals = np.bincount(record.profiles, minlength=n_types)
-    inspections = np.bincount(record.profiles[inspected], minlength=n_types)
-
+def week_metrics(record: WeekRecord, oracle_value: float,
+                 estimates: Optional[np.ndarray] = None, true_p: Optional[np.ndarray] = None) -> dict:
+    b = record.batch
+    agent = ~record.by_rule
+    acts = record.actions
+    gains_taken = b.gains[np.arange(b.size), acts]
+    reward_expected = float(gains_taken[agent].sum())
+    n_dec = int(agent.sum())
+    controlled = agent & (acts != V)
+    green_released = (b.regimes == REGIME_GREEN) & (acts == V) & b.fraud
+    fugitive = b.importer_types == 2
     bias = np.nan
-    if estimates is not None:
-        bias = float(np.abs(np.asarray(estimates) - params.p).sum())   # ||p_hat - p||_1
-
+    if estimates is not None and true_p is not None:
+        bias = float(np.abs(np.asarray(estimates) - true_p).sum())
     row = {
         "week": record.week,
-        "version": record.version,
-        "n_arrivals": n,
-        "capacity": capacity,
-        "n_inspected": int(inspected.sum()),
+        "n_arrivals": b.size,
+        "n_mandatory_red": int(record.by_rule.sum()),
+        "n_decisions": n_dec,
+        "cap_doc": record.capacities_agent[0], "cap_vis": record.capacities_agent[1],
+        "cap_pca": record.capacities_agent[2],
+        "overflow_vis": record.overflow[1],
+        "n_V": int(((acts == V) & agent).sum()), "n_B": int(((acts == B) & agent).sum()),
+        "n_J": int(((acts == J) & agent).sum()), "n_R": int(((acts == R) & agent).sum()),
         "n_forced": int(record.forced.sum()),
-        "budget_use": float(inspected.sum() / capacity),
-        "n_fraud_total": int(record.fraud.sum()),
-        "n_fraud_detected": int((record.fraud & inspected).sum()),
-        "recovered": float(record.recovered[inspected].sum()),
-        "oracle_rate": j_star,
-        "oracle": oracle_total,
-        "oracle_clairvoyant": clairvoyant_value(type_counts, gain, capacity),
+        "oracle": oracle_value,
+        "oracle_rate": oracle_value / n_dec if n_dec else 0.0,
         "reward_expected": reward_expected,
-        "reward_realised": reward_realised,
-        "regret": oracle_total - reward_expected,
-        "regret_realised": oracle_total - reward_realised,
-        "fraud_rate_effective": float(np.sum(params.q * params.p)),
+        "regret": oracle_value - reward_expected,
+        "reward_realised": float(record.rewards[agent].sum()),
+        "recovered_agent": float(record.recovered_actual[agent].sum()),
+        "recovered_rule": float(record.recovered_actual[record.by_rule].sum()),
+        "recovered_pca": float(record.recovered_actual[acts == B].sum()),
+        "fraud_value_total": float(b.recovered.sum()),
+        "fraud_count_total": int(b.fraud.sum()),
+        "hidden_green_fraud": float(b.recovered[green_released].sum()),
+        "hidden_green_count": int(green_released.sum()),
+        "release_days_mean": float(record.release_days.mean()),
+        "detection_rate": float(record.detected[controlled].mean()) if controlled.any() else np.nan,
+        "fugitive_declarations": int(fugitive.sum()),
+        "presumed_fugitive": int(record.presumed_fugitive.sum()),
+        "fugitive_flagged": int((record.presumed_fugitive & fugitive).sum()),
+        "fugitive_fraud_value": float(b.recovered[fugitive].sum()),
+        "fugitive_fraud_recovered": float(record.recovered_actual[fugitive].sum()),
+        "reserve_used_doc": record.reserve_used[0], "reserve_used_vis": record.reserve_used[1],
         "selection_bias": bias,
     }
-    return row, arrivals, inspections
+    return row
 
 
-def coverage(inspections: np.ndarray, window: int) -> np.ndarray:
-    """Share of profiles inspected at least once over the last `window` weeks."""
-    seen = inspections > 0
-    out = np.empty(seen.shape[0])
-    for w in range(seen.shape[0]):
-        out[w] = seen[max(0, w - window + 1): w + 1].any(axis=0).mean()
-    return out
+class CoverageTracker:
+    """Share of active importers (and brokers) controlled at least once over a window."""
+
+    def __init__(self, window: int) -> None:
+        self.window = window
+        self.seen: list[tuple[set, set, set, set]] = []
+
+    def add(self, record: WeekRecord) -> tuple[float, float]:
+        b = record.batch
+        controlled = record.actions != V
+        self.seen.append((set(b.importers.tolist()), set(b.importers[controlled].tolist()),
+                          set(b.brokers.tolist()), set(b.brokers[controlled].tolist())))
+        recent = self.seen[-self.window:]
+        imp_all = set().union(*(s[0] for s in recent))
+        imp_ctl = set().union(*(s[1] for s in recent))
+        brk_all = set().union(*(s[2] for s in recent))
+        brk_ctl = set().union(*(s[3] for s in recent))
+        return (len(imp_ctl) / len(imp_all) if imp_all else np.nan,
+                len(brk_ctl) / len(brk_all) if brk_all else np.nan)
 
 
-def recovery_times(
-    weekly: pd.DataFrame,
-    change_weeks: list[int],
-    epsilon: float,
-    smoothing: int,
-) -> list[dict]:
-    """Recovery time tau_j after each rupture, eq. (17).
-
-    The per-declaration gap J*_w - J_hat_w is averaged over the `smoothing`
-    weeks that start at w_j + tau. Recovery is reached when this average is
-    at most epsilon times the average J* over the same weeks. A recovery that
-    would need weeks beyond the next rupture (or the horizon) is censored.
-    """
-    n = weekly["n_arrivals"].to_numpy(float)
-    gap = (weekly["regret"].to_numpy(float)) / n
+def recovery_times(weekly: pd.DataFrame, change_weeks: list[int], epsilon: float,
+                   smoothing: int) -> list[dict]:
+    """Recovery time vartheta_j after each rupture (formulation v2.3, 5.2)."""
+    n = weekly["n_decisions"].to_numpy(float)
+    gap = weekly["regret"].to_numpy(float) / np.maximum(n, 1)
     j_star = weekly["oracle_rate"].to_numpy(float)
     W = len(weekly)
     out = []
@@ -102,43 +103,41 @@ def recovery_times(
         tau, censored = np.nan, True
         for w in range(start, stop - smoothing + 1):
             window = slice(w, w + smoothing)
-            if gap[window].mean() <= epsilon * j_star[window].mean():
+            if gap[window].mean() <= epsilon * abs(j_star[window].mean()):
                 tau, censored = float(w - start), False
                 break
         out.append({"rupture_week": int(start), "tau": tau, "censored": censored})
     return out
 
 
-def summarise(
-    weekly: pd.DataFrame,
-    change_weeks: list[int],
-    variation: tuple[float, float, float],
-    epsilon: float,
-    smoothing: int,
-) -> dict:
+def summarise(weekly: pd.DataFrame, change_weeks: list[int], variation, epsilon: float,
+              smoothing: int) -> dict:
     oracle_total = float(weekly["oracle"].sum())
     regret_total = float(weekly["regret"].sum())
-    inspected = float(weekly["n_inspected"].sum())
     rec = recovery_times(weekly, change_weeks, epsilon, smoothing)
     taus = [r["tau"] for r in rec if not r["censored"]]
+    fraud_green = float(weekly["hidden_green_fraud"].sum())
     return {
         "weeks": int(len(weekly)),
         "dynamic_regret": regret_total,
-        "dynamic_regret_realised": float(weekly["regret_realised"].sum()),
         "regret_share_of_oracle": regret_total / oracle_total if oracle_total > 0 else np.nan,
-        "mean_weekly_regret": float(weekly["regret"].mean()),
         "oracle_total": oracle_total,
-        "clairvoyant_total": float(weekly["oracle_clairvoyant"].sum()),
         "reward_expected_total": float(weekly["reward_expected"].sum()),
         "reward_realised_total": float(weekly["reward_realised"].sum()),
-        "recovered_total": float(weekly["recovered"].sum()),
-        "detection_rate": float(weekly["n_fraud_detected"].sum() / inspected) if inspected else np.nan,
-        "budget_use_mean": float(weekly["budget_use"].mean()),
-        "forced_releases": int(weekly["n_forced"].sum()),
-        "coverage_mean": float(weekly["coverage"].mean()),
-        "delta_R": variation[0],
-        "delta_P": variation[1],
-        "delta_T": variation[2],
+        "recovered_agent_total": float(weekly["recovered_agent"].sum()),
+        "recovered_rule_total": float(weekly["recovered_rule"].sum()),
+        "recovered_pca_total": float(weekly["recovered_pca"].sum()),
+        "fraud_value_total": float(weekly["fraud_value_total"].sum()),
+        "hidden_green_fraud_total": fraud_green,
+        "hidden_green_share_of_fraud": fraud_green / float(weekly["fraud_value_total"].sum()),
+        "release_days_mean": float(weekly["release_days_mean"].mean()),
+        "detection_rate": float(weekly["detection_rate"].mean()),
+        "forced_reorientations": int(weekly["n_forced"].sum()),
+        "coverage_importers_mean": float(weekly["coverage_importers"].mean()),
+        "coverage_brokers_mean": float(weekly["coverage_brokers"].mean()),
+        "fugitive_fraud_share_recovered": float(weekly["fugitive_fraud_recovered"].sum())
+        / max(1e-12, float(weekly["fugitive_fraud_value"].sum())),
+        "delta_R": variation[0], "delta_P": variation[1], "delta_T": variation[2],
         "change_weeks": list(map(int, change_weeks)),
         "recovery": rec,
         "recovery_mean": float(np.mean(taus)) if taus else np.nan,

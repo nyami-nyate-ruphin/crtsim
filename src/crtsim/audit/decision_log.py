@@ -1,7 +1,11 @@
-"""Decision log, eq. (21): l_t = (t, i, c_t, v, b_t, lambda_w, rule, a_t).
+"""Decision log, eq. (26) of the formulation v2.3:
 
-Written from v0 on, so that every later version keeps the same trace. In v0
-there is no price lambda (NaN) and no extracted rule (empty string).
+    l_t = (t, i, m, g, c_t, v, e_t, z_t, rho_t, b_t, lambda_w, origin, rule, a_t, certificate)
+
+Origin: "rule_red" (mandatory red by HS rule), "agent", "forced" (the agent's
+choice was not admissible). In v1 there is no price lambda (NaN) and no
+extracted rule (empty). The certificate is identified by the declaration id;
+the week its result becomes known is kept as `reveal_week`.
 """
 
 from __future__ import annotations
@@ -15,8 +19,10 @@ import pandas as pd
 from crtsim.interfaces import WeekRecord
 
 COLUMNS = (
-    "t", "declaration_id", "week", "profile", "version",
-    "budget_level", "lambda", "rule", "action", "forced",
+    "t", "declaration_id", "week", "importer", "broker", "profile", "version",
+    "importer_class", "broker_class", "regime", "presumed_fugitive",
+    "level_doc", "level_vis", "level_pca", "lambda", "origin", "rule",
+    "proposed", "action", "reveal_week",
 )
 
 
@@ -28,27 +34,38 @@ class DecisionLog:
         self._chunks: list[pd.DataFrame] = []
         self._t0 = 0
 
-    def add(self, record: WeekRecord, lam: float = np.nan, rules: Optional[np.ndarray] = None) -> None:
-        n = int(record.actions.shape[0])
+    def add(self, record: WeekRecord, version: int = 0, lam: float = np.nan) -> None:
+        b = record.batch
+        n = b.size
         t = np.arange(self._t0, self._t0 + n, dtype=np.int64)
         self._t0 += n
         if self.level == "none":
             return
+        origin = np.where(record.by_rule, "rule_red", np.where(record.forced, "forced", "agent"))
         frame = pd.DataFrame({
             "t": t,
-            # Unique and sortable: week * 10^6 + position in the week.
             "declaration_id": record.week * 1_000_000 + np.arange(n, dtype=np.int64),
             "week": np.full(n, record.week, dtype=np.int32),
-            "profile": record.profiles.astype(np.int16),
-            "version": np.full(n, record.version, dtype=np.int16),
-            "budget_level": record.budget_levels.astype(np.int16),
+            "importer": b.importers.astype(np.int64),
+            "broker": b.brokers.astype(np.int32),
+            "profile": b.types.astype(np.int16),
+            "version": np.full(n, version, dtype=np.int16),
+            "importer_class": record.importer_class.astype(np.int8),
+            "broker_class": record.broker_class.astype(np.int8),
+            "regime": b.regimes.astype(np.int8),
+            "presumed_fugitive": record.presumed_fugitive,
+            "level_doc": record.levels[:, 0].astype(np.int8),
+            "level_vis": record.levels[:, 1].astype(np.int8),
+            "level_pca": record.levels[:, 2].astype(np.int8),
             "lambda": np.full(n, lam, dtype=float),
-            "rule": rules if rules is not None else np.full(n, "", dtype=object),
+            "origin": origin,
+            "rule": np.full(n, "", dtype=object),
+            "proposed": record.proposed.astype(np.int8),
             "action": record.actions.astype(np.int8),
-            "forced": record.forced.astype(bool),
+            "reveal_week": record.reveal_week.astype(np.int32),
         })
         if self.level == "inspected_only":
-            frame = frame[(frame["action"] == 1) | frame["forced"]]
+            frame = frame[(frame["action"] != 0) | (frame["origin"] == "forced")]
         self._chunks.append(frame)
 
     def to_frame(self) -> pd.DataFrame:
@@ -57,7 +74,6 @@ class DecisionLog:
         return pd.concat(self._chunks, ignore_index=True)
 
     def write(self, directory: Path) -> Optional[Path]:
-        """Parquet if pyarrow is available, compressed CSV otherwise."""
         if self.level == "none":
             return None
         frame = self.to_frame()

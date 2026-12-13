@@ -16,8 +16,10 @@ dependencies:
   - pyyaml=6.0.1
   - pyarrow=16.1.0
   - matplotlib=3.8.4
+  - scikit-learn=1.5.0
   - pytest=8.2.2
   - pip
   - pip:
       - gymnasium==0.29.1
+      - xgboost==2.0.3   # CPU wheel from PyPI (the conda package can pull CUDA builds)
       - -e .

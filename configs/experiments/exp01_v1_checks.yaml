@@ -1,0 +1,9 @@
+# v1 sanity experiment: reference policies on every exogenous scenario.
+experiment: exp01_v1_checks
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [random, rule_tree, xgboost, informed]
+seeds: {start: 100, count: 10}
+set:
+  logging.level: inspected_only

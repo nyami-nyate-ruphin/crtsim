@@ -2,7 +2,7 @@
 
 Output folder (spec, section 11):
 
-    results/<experiment>/<scenario>/<agent>/beta=<beta>/seed=<seed>/
+    results/<experiment>/<scenario>/<agent>/cap=<doc>-<vis>-<pca>/seed=<seed>/
         config_resolved.yaml  meta.json  weekly.csv  summary.json
         truth.npz  decisions.parquet  agent_final.npz
 
@@ -33,14 +33,15 @@ import pandas as pd
 import crtsim
 from crtsim.agents import make_agent
 from crtsim.audit import DecisionLog
-from crtsim.config import Config, config_hash, save_config
-from crtsim.env import CustomsEnv, WeeklyBudget
-from crtsim.evaluation.metrics import coverage, summarise, week_metrics
-from crtsim.evaluation.oracle import oracle_rate
+from crtsim.config import Config, config_hash, save_config, source_table
+from crtsim.env.factory import build_environment
+from crtsim.env.legal_rules import legal_masks
+from crtsim.evaluation.metrics import CoverageTracker, summarise, week_metrics
+from crtsim.evaluation.oracle import weekly_lp
 from crtsim.interfaces import AgentContext
-from crtsim.profiles import make_profile_model
 from crtsim.seeding import make_streams
-from crtsim.world import World
+from crtsim.world.generator import FEATURE_NAMES
+from crtsim.world.outcomes import detection_tables
 
 
 @dataclass
@@ -57,7 +58,7 @@ def run_dir_for(cfg: Config) -> Path:
         / cfg.run.experiment
         / cfg.scenario.name
         / cfg.agent.name
-        / f"beta={cfg.budget.beta:.3f}"
+        / f"cap={cfg.capacities.doc:.3f}-{cfg.capacities.vis:.3f}-{cfg.capacities.pca:.3f}"
         / f"seed={cfg.run.seed:03d}"
     )
 
@@ -123,76 +124,73 @@ def _clean_nan(obj):
 def simulate(cfg: Config) -> tuple[pd.DataFrame, dict, dict]:
     """Run the simulation in memory. Returns (weekly, summary, arrays)."""
     streams = make_streams(cfg.run.seed)
-    world = World(cfg, streams)
-    n_types = world.n_types
-    profiles = make_profile_model(cfg.profiles, n_types)
-    env = CustomsEnv(profiles, WeeklyBudget(cfg.budget.beta, cfg.budget.levels), cfg.world.kappa)
+    world, env = build_environment(cfg, streams=streams)
+    ch = cfg.channels
+    det = detection_tables(ch)
+    detection_mean = tuple(float(det[:, a, :].mean()) for a in range(4))
 
-    weeks = cfg.simulation.weeks
-    nominal_capacity = math.floor(cfg.budget.beta * cfg.simulation.declarations_per_week) \
-        / cfg.simulation.declarations_per_week
+    oracle_choice: dict[int, int] = {}
 
-    def target_rates(week: int) -> np.ndarray:
-        """Oracle rates, given only to the informed (test) agent."""
-        _, rho = oracle_rate(world.params(min(week, weeks - 1)), cfg.world.kappa, nominal_capacity)
-        return rho
+    def oracle_action() -> int:
+        """Test-only hook for the informed agent: the oracle's channel for the current declaration."""
+        return oracle_choice[env.current_index()]
 
     ctx = AgentContext(
-        n_profiles=profiles.n_profiles,
-        n_levels=cfg.budget.levels + 1,
-        beta=cfg.budget.beta,
-        kappa=cfg.world.kappa,
-        target_rates=target_rates if cfg.agent.name == "informed" else None,
+        n_profiles=cfg.world.n_types,
+        n_levels=cfg.capacities.levels + 1,
+        n_features=len(FEATURE_NAMES),
+        capacity_shares=(cfg.capacities.doc, cfg.capacities.vis, cfg.capacities.pca),
+        kappa=tuple(ch.kappa),
+        tau_days=tuple(ch.tau_days),
+        omega=ch.omega,
+        detection_mean=detection_mean,
+        oracle_action=oracle_action if cfg.agent.name == "informed" else None,
     )
-    agent = make_agent(cfg.agent.name, cfg.agent.params, ctx)
-    agent.reset(ctx.n_profiles, ctx.n_levels, streams["agent"])
+    agent = make_agent(cfg.agent.name, cfg.agent.params)
+    agent.reset(ctx, streams["agent"])
 
     log = DecisionLog(cfg.logging.level)
-    rows, arrivals, inspections = [], [], []
-
-    for w in range(weeks):
-        params = world.params(w)
-        obs = env.begin_week(world.week_batch(w))
+    coverage = CoverageTracker(cfg.evaluation.coverage_window)
+    rows = []
+    for w in range(cfg.simulation.weeks):
+        batch = world.week_batch(w)
+        obs = env.begin_week(batch)
+        dec = env.decision_indices()
+        fug = env.presumed_fugitive_flags()
+        legal = legal_masks(batch.regimes[dec], fug[dec])
+        value, x = weekly_lp(batch.gains[dec], legal, env.capacities.agent_total)
+        oracle_choice.clear()
+        oracle_choice.update(zip(dec.tolist(), x.argmax(axis=1).tolist()))
         while obs is not None:
             obs = env.step(agent.act(obs))
         feedback, record = env.end_week()
         agent.end_of_week(feedback)
-
-        row, arr, insp = week_metrics(record, params, cfg.world.kappa, n_types, agent.estimates())
-        # Inspection rate per latent type, for endogenous fraud (no-op in v0).
-        type_arrivals = np.bincount(record.types, minlength=n_types)
-        type_insp = np.bincount(record.types[record.actions == 1], minlength=n_types)
-        world.observe_inspections(w, type_insp / np.maximum(type_arrivals, 1))
-
-        log.add(record)
+        row = week_metrics(record, value)
+        row["coverage_importers"], row["coverage_brokers"] = coverage.add(record)
         rows.append(row)
-        arrivals.append(arr)
-        inspections.append(insp)
+        log.add(record)
 
     weekly = pd.DataFrame(rows)
-    inspections = np.vstack(inspections)
-    weekly["coverage"] = coverage(inspections, cfg.evaluation.coverage_window)
     weekly["cum_regret"] = weekly["regret"].cumsum()
-
     variation = world.variation_budget()
     summary = summarise(weekly, world.change_weeks, variation,
                         cfg.evaluation.epsilon, cfg.evaluation.smoothing)
-
-    traj = world.trajectories()
+    pop = world.operators
     arrays = {
         "truth": {
-            **traj,
+            **world.trajectories(),
             "change_weeks": np.asarray(world.change_weeks, dtype=np.int64),
             "variation_budget": np.asarray(variation),
-            "arrivals_by_profile": np.vstack(arrivals),
-            "inspections_by_profile": inspections,
+            "importer_type": pop.importer_type.astype(np.int8),
+            "importer_birth": pop.birth,
+            "broker_collusion": pop.broker_collusion,
         },
-        "agent": {"policy_table": agent.policy_table()},
+        "agent": {},
         "log": log,
     }
-    est = agent.estimates()
-    if est is not None:
-        arrays["agent"]["estimates"] = np.asarray(est)
+    table = agent.policy_table()
+    if table is not None:
+        arrays["agent"]["policy_table"] = np.asarray(table)
     return weekly, summary, arrays
 
 
@@ -232,6 +230,7 @@ def run(cfg: Config, write: bool = True) -> RunResult:
     tmp.mkdir(parents=True)
 
     save_config(cfg, tmp / "config_resolved.yaml")
+    pd.DataFrame(source_table(cfg)).to_csv(tmp / "sources.csv", index=False)
     meta = {
         "config_hash": digest,
         "code_fingerprint": code,
@@ -247,7 +246,8 @@ def run(cfg: Config, write: bool = True) -> RunResult:
         json.dumps(_clean_nan(summary), indent=2, default=_json_default), encoding="utf-8"
     )
     np.savez_compressed(tmp / "truth.npz", **arrays["truth"])
-    np.savez_compressed(tmp / "agent_final.npz", **arrays["agent"])
+    if arrays["agent"]:
+        np.savez_compressed(tmp / "agent_final.npz", **arrays["agent"])
     arrays["log"].write(tmp)
 
     os.replace(tmp, out)

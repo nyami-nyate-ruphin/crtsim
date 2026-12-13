@@ -1,4 +1,4 @@
-# Knows the true fraud parameters. For tests and sanity checks only.
+# Plays the oracle's channel for each declaration. Tests and sanity checks only.
 agent:
   name: informed
   params: {}

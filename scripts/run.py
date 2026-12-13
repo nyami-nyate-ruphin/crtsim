@@ -1,10 +1,10 @@
 """Command-line entry point.
 
 Run a whole experiment (grid of configurations x seeds):
-    python scripts/run.py --experiment configs/experiments/exp00_v0_checks.yaml --workers 4
+    python scripts/run.py --experiment configs/experiments/exp01_v1_checks.yaml --workers 4
 
 Run a single configuration:
-    python scripts/run.py --scenario S1 --agent random --seed 100 --set budget.beta=0.01
+    python scripts/run.py --scenario S1 --agent random --seed 100 --set capacities.vis=0.04
 
 Results go to <project>/results unless --results-dir is given.
 """
@@ -39,7 +39,7 @@ def main() -> None:
     p.add_argument("--scenario", default="S0")
     p.add_argument("--agent", default="random")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--set", nargs="*", default=[], help="dotted overrides, e.g. budget.beta=0.01")
+    p.add_argument("--set", nargs="*", default=[], help="dotted overrides, e.g. capacities.vis=0.04")
     p.add_argument("--results-dir", default=str(ROOT / "results"))
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--overwrite", action="store_true")
@@ -58,8 +58,11 @@ def main() -> None:
     cfg = build_config(ROOT / "configs", args.scenario, args.agent, overrides)
     result = run(cfg)
     s = result.summary
-    print(json.dumps({k: s[k] for k in ("dynamic_regret", "regret_share_of_oracle", "delta_T",
-                                        "recovery", "forced_releases")}, indent=2, default=str))
+    keys = ("dynamic_regret", "regret_share_of_oracle", "delta_T", "recovery_mean",
+            "recovery_censored", "detection_rate", "hidden_green_share_of_fraud",
+            "release_days_mean", "forced_reorientations", "coverage_importers_mean",
+            "fugitive_fraud_share_recovered")
+    print(json.dumps({k: s[k] for k in keys}, indent=2, default=str))
     print(f"-> {result.run_dir}{'  (already done)' if result.skipped else ''}")
 
 

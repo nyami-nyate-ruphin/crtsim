@@ -17,16 +17,28 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 # Colour follows the agent, whatever the figure (fixed categorical order).
+# The first three slots are kept for the thesis agents (v2), so the
+# reference policies keep the same colour in every later figure.
 # The informed agent is a benchmark, drawn as a dashed neutral line.
 AGENT_STYLE = {
-    "nsnac": {"color": "#257de0", "ls": "-", "label": "NS-NAC + λ"},
-    "sw_ts": {"color": "#f47230", "ls": "-", "label": "SW Thompson"},
-    "sw_ucb": {"color": "#00b894", "ls": "-", "label": "SW-UCB"},
-    "eps_greedy": {"color": "#f2a600", "ls": "-", "label": "ε-greedy"},
-    "channel_rule": {"color": "#ee7fac", "ls": "-", "label": "Channel rule"},
+    "bandit": {"color": "#257de0", "ls": "-", "label": "Contextual bandit"},
+    "dqn": {"color": "#f47230", "ls": "-", "label": "DQN"},
+    "ppo": {"color": "#00b894", "ls": "-", "label": "PPO-Lagrangian"},
+    "xgboost": {"color": "#f2a600", "ls": "-", "label": "XGBoost"},
+    "rule_tree": {"color": "#ee7fac", "ls": "-", "label": "Channel rule (tree)"},
     "random": {"color": "#6a4ce2", "ls": "-", "label": "Random"},
+    "static": {"color": "#999999", "ls": ":", "label": "Static rule"},
     "informed": {"color": "#666666", "ls": "--", "label": "Informed (benchmark)"},
 }
+
+# Operational metrics shown next to regret (spec v2.0, section 7).
+OPERATIONAL = [
+    ("detection_rate", "Hit rate of controls", 100, "%"),
+    ("hidden_green_share_of_fraud", "Fraud value left in green", 100, "%"),
+    ("fugitive_fraud_share_recovered", "Fugitive fraud recovered", 100, "%"),
+    ("release_days_mean", "Mean added release time", 1, "days"),
+    ("coverage_importers_mean", "Importer coverage (13 wk)", 100, "%"),
+]
 TEXT = "#191919"
 TEXT_2 = "#666666"
 GRID = "#e6e6e6"
@@ -56,16 +68,39 @@ def _apply_rc() -> None:
 # --------------------------------------------------------------------------- #
 # Loading
 # --------------------------------------------------------------------------- #
+def _ids(seed_dir: Path) -> dict:
+    return {
+        "scenario": seed_dir.parent.parent.parent.name,
+        "agent": seed_dir.parent.parent.name,
+        "cap": seed_dir.parent.name.split("=", 1)[1],
+        "seed": int(seed_dir.name.split("=")[1]),
+    }
+
+
+def _agent_order(agents) -> list[str]:
+    present = set(agents)
+    return [a for a in AGENT_STYLE if a in present] + sorted(present - set(AGENT_STYLE))
+
+
+def _save(fig, data: pd.DataFrame, out_stem: str | Path) -> Path:
+    out_stem = Path(out_stem)
+    out_stem.parent.mkdir(parents=True, exist_ok=True)
+    # Suffixes are appended, not substituted: "cap=0.120-0.060-0.010" contains dots.
+    png, pdf, csv = (out_stem.parent / f"{out_stem.name}{ext}" for ext in (".png", ".pdf", ".csv"))
+    fig.savefig(png, dpi=300, bbox_inches="tight")
+    fig.savefig(pdf, bbox_inches="tight")
+    plt.close(fig)
+    data.to_csv(csv, index=False)
+    return png
+
+
 def load_weekly(experiment_dir: str | Path) -> pd.DataFrame:
     """All weekly.csv files of an experiment, in long format."""
     rows = []
-    for path in Path(experiment_dir).glob("*/*/beta=*/seed=*/weekly.csv"):
-        seed_dir = path.parent
+    for path in Path(experiment_dir).glob("*/*/cap=*/seed=*/weekly.csv"):
         frame = pd.read_csv(path)
-        frame["seed"] = int(seed_dir.name.split("=")[1])
-        frame["beta"] = float(seed_dir.parent.name.split("=")[1])
-        frame["agent"] = seed_dir.parent.parent.name
-        frame["scenario"] = seed_dir.parent.parent.parent.name
+        for k, v in _ids(path.parent).items():
+            frame[k] = v
         rows.append(frame)
     if not rows:
         raise FileNotFoundError(f"No weekly.csv under {experiment_dir}")
@@ -74,16 +109,10 @@ def load_weekly(experiment_dir: str | Path) -> pd.DataFrame:
 
 def load_summaries(experiment_dir: str | Path) -> pd.DataFrame:
     rows = []
-    for path in Path(experiment_dir).glob("*/*/beta=*/seed=*/summary.json"):
+    for path in Path(experiment_dir).glob("*/*/cap=*/seed=*/summary.json"):
         s = json.loads(path.read_text(encoding="utf-8"))
-        seed_dir = path.parent
-        rows.append({
-            "scenario": seed_dir.parent.parent.parent.name,
-            "agent": seed_dir.parent.parent.name,
-            "beta": float(seed_dir.parent.name.split("=")[1]),
-            "seed": int(seed_dir.name.split("=")[1]),
-            **{k: v for k, v in s.items() if not isinstance(v, (list, dict))},
-        })
+        rows.append({**_ids(path.parent),
+                     **{k: v for k, v in s.items() if not isinstance(v, (list, dict))}})
     return pd.DataFrame(rows)
 
 
@@ -91,7 +120,7 @@ def load_summaries(experiment_dir: str | Path) -> pd.DataFrame:
 # Tables
 # --------------------------------------------------------------------------- #
 def summary_table(summaries: pd.DataFrame) -> pd.DataFrame:
-    """Mean and 95 % normal interval over seeds, per scenario, agent and budget."""
+    """Mean and 95 % normal interval over seeds, per scenario, agent and capacity."""
     def agg(g):
         x = g["regret_share_of_oracle"].to_numpy(float) * 100
         half = 1.96 * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
@@ -102,19 +131,19 @@ def summary_table(summaries: pd.DataFrame) -> pd.DataFrame:
             "delta_T": g["delta_T"].mean(),
             "recovery_mean_weeks": g["recovery_mean"].mean(),
             "censored_recoveries": g["recovery_censored"].sum(),
-            "forced_releases": g["forced_releases"].sum(),
-            "coverage_mean": g["coverage_mean"].mean(),
+            "forced_reorientations": g["forced_reorientations"].sum(),
+            **{f"{key}": g[key].mean() for key, *_ in OPERATIONAL},
         })
-    return (summaries.groupby(["scenario", "agent", "beta"]).apply(agg, include_groups=False)
+    return (summaries.groupby(["scenario", "agent", "cap"]).apply(agg, include_groups=False)
             .reset_index())
 
 
 # --------------------------------------------------------------------------- #
 # Figures
 # --------------------------------------------------------------------------- #
-def cumulative_regret_data(weekly: pd.DataFrame, beta: float) -> pd.DataFrame:
+def cumulative_regret_data(weekly: pd.DataFrame, cap: str) -> pd.DataFrame:
     """Mean cumulative regret per week with a 95 % normal band over seeds."""
-    sub = weekly[np.isclose(weekly["beta"], beta)]
+    sub = weekly[weekly["cap"] == cap]
     g = sub.groupby(["scenario", "agent", "week"])["cum_regret"]
     out = g.agg(["mean", "std", "count"]).reset_index()
     half = 1.96 * out["std"].fillna(0) / np.sqrt(out["count"])
@@ -124,16 +153,15 @@ def cumulative_regret_data(weekly: pd.DataFrame, beta: float) -> pd.DataFrame:
 
 def plot_cumulative_regret(
     weekly: pd.DataFrame,
-    beta: float,
+    cap: str,
     out_stem: str | Path,
     change_weeks: dict | None = None,
 ) -> Path:
     """Small multiples: one panel per scenario, cumulative dynamic regret."""
     _apply_rc()
-    data = cumulative_regret_data(weekly, beta)
+    data = cumulative_regret_data(weekly, cap)
     scenarios = sorted(data["scenario"].unique())
-    agents = [a for a in AGENT_STYLE if a in set(data["agent"])] + \
-             sorted(set(data["agent"]) - set(AGENT_STYLE))
+    agents = _agent_order(data["agent"])
 
     fig, axes = plt.subplots(1, len(scenarios), figsize=(2.3 * len(scenarios) + 0.6, 2.9),
                              sharey=True, squeeze=False)
@@ -152,16 +180,54 @@ def plot_cumulative_regret(
     axes[0][0].set_ylabel("Cumulative dynamic regret")
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=len(labels), bbox_to_anchor=(0.5, 1.02))
-    fig.text(0.01, -0.02, f"β = {beta:g}. Mean over seeds, band = 95 % interval. "
+    doc, vis, pca = cap.split("-")
+    fig.text(0.01, -0.02, f"Capacities doc/vis/PCA = {float(doc):g}/{float(vis):g}/{float(pca):g} "
+             "of the weekly flow. Mean over seeds, band = 95 % interval. "
              "Dotted lines: regime changes.", color=TEXT_2, fontsize=7.5)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
+    return _save(fig, data, out_stem)
 
-    out_stem = Path(out_stem)
-    out_stem.parent.mkdir(parents=True, exist_ok=True)
-    # Suffixes are appended, not substituted: "beta=0.05" contains a dot.
-    png, pdf, csv = (out_stem.parent / f"{out_stem.name}{ext}" for ext in (".png", ".pdf", ".csv"))
-    fig.savefig(png, dpi=300, bbox_inches="tight")
-    fig.savefig(pdf, bbox_inches="tight")
-    plt.close(fig)
-    data.to_csv(csv, index=False)
-    return png
+
+def operational_data(summaries: pd.DataFrame, cap: str) -> pd.DataFrame:
+    """Per scenario and agent: mean and 95 % half-width of each operational metric."""
+    sub = summaries[summaries["cap"] == cap]
+    rows = []
+    for (scenario, agent), g in sub.groupby(["scenario", "agent"]):
+        for key, label, scale, unit in OPERATIONAL:
+            x = g[key].to_numpy(float) * scale
+            half = 1.96 * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else 0.0
+            rows.append({"scenario": scenario, "agent": agent, "metric": key, "label": label,
+                         "unit": unit, "mean": x.mean(), "ci95_half_width": half,
+                         "n_seeds": len(x)})
+    return pd.DataFrame(rows)
+
+
+def plot_operational(summaries: pd.DataFrame, cap: str, out_stem: str | Path,
+                     scenario: str = "S0") -> Path:
+    """One panel per operational metric, one row per agent, for one scenario.
+
+    The CSV written next to the figure holds every scenario.
+    """
+    _apply_rc()
+    data = operational_data(summaries, cap)
+    d0 = data[data["scenario"] == scenario]
+    agents = _agent_order(d0["agent"])[::-1]          # first agent at the top
+    fig, axes = plt.subplots(1, len(OPERATIONAL), figsize=(2.3 * len(OPERATIONAL), 0.42 * len(agents) + 1.3),
+                             sharey=True, squeeze=False)
+    for ax, (key, label, _scale, unit) in zip(axes[0], OPERATIONAL):
+        for y, agent in enumerate(agents):
+            r = d0[(d0["agent"] == agent) & (d0["metric"] == key)]
+            if r.empty:
+                continue
+            st = _style(agent)
+            m, h = float(r["mean"].iloc[0]), float(r["ci95_half_width"].iloc[0])
+            ax.hlines(y, m - h, m + h, color=st["color"], lw=2)
+            ax.plot(m, y, "o", ms=8, color=st["color"], mec="white", mew=2)
+        ax.set_title(f"{label}\n({unit})", color=TEXT, fontsize=8.5, loc="left")
+        ax.set_ylim(-0.6, len(agents) - 0.4)
+        ax.grid(axis="y", visible=False)
+    axes[0][0].set_yticks(range(len(agents)), [_style(a)["label"] for a in agents])
+    fig.text(0.01, -0.04, f"Scenario {scenario}. Dot = mean over seeds, bar = 95 % interval.",
+             color=TEXT_2, fontsize=7.5)
+    fig.tight_layout()
+    return _save(fig, data, out_stem)

@@ -1,9 +1,10 @@
 """Figures and tables of an experiment, from saved results only.
 
-    python scripts/figures.py results/exp00_v0_checks
+    python scripts/figures.py results/exp01_v1_checks
 
 Writes to <project>/figures/<experiment>/:
-    cumulative_regret_beta=<b>.png/.pdf/.csv   (one per budget)
+    cumulative_regret_cap=<doc>-<vis>-<pca>.png/.pdf/.csv   (one per capacity set)
+    operational_cap=<doc>-<vis>-<pca>.png/.pdf/.csv
     summary_table.csv
 """
 
@@ -22,6 +23,7 @@ from crtsim.viz.figures import (  # noqa: E402
     load_summaries,
     load_weekly,
     plot_cumulative_regret,
+    plot_operational,
     summary_table,
 )
 
@@ -44,13 +46,13 @@ def main() -> None:
     # Regime changes per scenario, read from one saved run.
     changes = {}
     for sc in summaries["scenario"].unique():
-        any_run = next((exp / sc).glob("*/beta=*/seed=*/truth.npz"))
+        any_run = next((exp / sc).glob("*/cap=*/seed=*/truth.npz"))
         with np.load(any_run) as truth:
             changes[sc] = truth["change_weeks"].tolist()
 
-    for beta in sorted(weekly["beta"].unique()):
-        path = plot_cumulative_regret(weekly, beta, out / f"cumulative_regret_beta={beta:g}", changes)
-        print("wrote", path)
+    for cap in sorted(weekly["cap"].unique()):
+        print("wrote", plot_cumulative_regret(weekly, cap, out / f"cumulative_regret_cap={cap}", changes))
+        print("wrote", plot_operational(summaries, cap, out / f"operational_cap={cap}"))
     print("wrote", out / "summary_table.csv")
 
 

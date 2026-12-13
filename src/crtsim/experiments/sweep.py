@@ -7,7 +7,7 @@ Example (configs/experiments/exp00_v0_checks.yaml):
     grid:
       scenario: [S0, S1, S2, S3, S4]   # files in configs/scenarios/
       agent: [random, informed]        # files in configs/agents/
-      budget.beta: [0.01, 0.05, 0.10]  # any dotted key
+      capacities.vis: [0.04, 0.06]     # any dotted key
     seeds: {start: 100, count: 20}
     set: {simulation.weeks: 104}       # fixed overrides (optional)
 
@@ -84,15 +84,17 @@ def _run_one(cfg: Config) -> dict:
     return {
         "scenario": cfg.scenario.name,
         "agent": cfg.agent.name,
-        "beta": cfg.budget.beta,
+        "cap_doc": cfg.capacities.doc, "cap_vis": cfg.capacities.vis, "cap_pca": cfg.capacities.pca,
         "seed": cfg.run.seed,
         "dynamic_regret": s["dynamic_regret"],
         "regret_share_of_oracle": s["regret_share_of_oracle"],
         "delta_T": s["delta_T"],
         "recovery_mean": s["recovery_mean"],
         "recovery_censored": s["recovery_censored"],
-        "forced_releases": s["forced_releases"],
-        "coverage_mean": s["coverage_mean"],
+        "forced": s["forced_reorientations"],
+        "hidden_green_share": s["hidden_green_share_of_fraud"],
+        "release_days_mean": s["release_days_mean"],
+        "coverage_importers": s["coverage_importers_mean"],
         "skipped": result.skipped,
         "run_dir": str(result.run_dir),
     }

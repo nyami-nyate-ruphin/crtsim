@@ -1,4 +1,4 @@
-"""Reproducibility (principles P4 and P5): determinism, resumption, CRN."""
+"""Reproducibility (principles P4 and P5): determinism, resumption, CRN, outputs."""
 
 import hashlib
 import json
@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crtsim.experiments import run
+from crtsim.audit.decision_log import COLUMNS
+from crtsim.experiments import run, simulate
 
 
 def digest(path):
@@ -20,11 +21,10 @@ def npz_equal(a, b):
 
 
 def test_same_config_same_files(cfg_factory, tmp_path):
-    a = run(cfg_factory("S1", "random", **{"run.results_dir": str(tmp_path / "a"),
-                                          "scenario.change_weeks": [15]}))
-    b = run(cfg_factory("S1", "random", **{"run.results_dir": str(tmp_path / "b"),
-                                          "scenario.change_weeks": [15]}))
-    for name in ("weekly.csv", "summary.json"):
+    over = {"scenario.change_weeks": [15]}
+    a = run(cfg_factory("S1", "random", **over, **{"run.results_dir": str(tmp_path / "a")}))
+    b = run(cfg_factory("S1", "random", **over, **{"run.results_dir": str(tmp_path / "b")}))
+    for name in ("weekly.csv", "summary.json", "sources.csv"):
         assert digest(a.run_dir / name) == digest(b.run_dir / name), name
     meta_a = json.loads((a.run_dir / "meta.json").read_text())
     meta_b = json.loads((b.run_dir / "meta.json").read_text())
@@ -47,22 +47,28 @@ def test_existing_run_is_skipped_and_mismatch_refused(cfg_factory, tmp_path):
 
 
 def test_agents_face_the_same_declarations(cfg_factory):
-    """Common random numbers: same arrivals and same fraud for every agent."""
-    from crtsim.experiments import simulate
-
+    """Common random numbers: same arrivals, fraud and oracle for every agent
+    as long as operator records evolve the same way (week 0 always)."""
     w_random, _, _ = simulate(cfg_factory("S2", "random"))
-    w_informed, _, _ = simulate(cfg_factory("S2", "informed"))
-    for col in ("n_arrivals", "n_fraud_total", "oracle", "capacity"):
-        assert np.array_equal(w_random[col].to_numpy(), w_informed[col].to_numpy()), col
+    w_static, _, _ = simulate(cfg_factory("S2", "static",
+                                          **{"agent.params": {"profile_channels": [0] * 8}}))
+    for col in ("n_arrivals", "n_mandatory_red", "fraud_value_total", "fraud_count_total",
+                "hidden_green_fraud", "fugitive_declarations"):
+        assert np.array_equal(w_random[col].to_numpy(), w_static[col].to_numpy()), col
+    assert w_random["oracle"].iloc[0] == w_static["oracle"].iloc[0]
 
 
 def test_output_files(cfg_factory, tmp_path):
     res = run(cfg_factory(**{"run.results_dir": str(tmp_path)}))
     names = {p.name for p in res.run_dir.iterdir()}
     assert {"config_resolved.yaml", "meta.json", "weekly.csv", "summary.json",
-            "truth.npz", "agent_final.npz", "decisions.parquet"} <= names
+            "truth.npz", "decisions.parquet", "sources.csv"} <= names
+    assert res.run_dir.parent.name.startswith("cap=")
     log = pd.read_parquet(res.run_dir / "decisions.parquet")
-    assert list(log.columns) == ["t", "declaration_id", "week", "profile", "version",
-                                 "budget_level", "lambda", "rule", "action", "forced"]
+    assert tuple(log.columns) == COLUMNS
     assert len(log) == res.weekly["n_arrivals"].sum()
     assert log["declaration_id"].is_unique
+    rule = log["rule"].astype(bool)
+    assert (log.loc[rule, "action"] == 3).all()
+    sources = pd.read_csv(res.run_dir / "sources.csv")
+    assert {"section", "parameter", "value", "source"} <= set(sources.columns)

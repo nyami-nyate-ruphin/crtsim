@@ -19,6 +19,7 @@ STREAMS = (
     "features",  # observable attributes x_i
     "outcomes",  # U_i and G_i, eq. (S1)
     "agent",     # the agent's own randomness
+    "operators", # v1: importer and broker populations (appended, never reordered)
 )
 
 
