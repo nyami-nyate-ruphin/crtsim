@@ -1,4 +1,4 @@
-"""Weekly measures, dynamic regret and recovery time (formulation v2.3, 5.2; spec v2.0, 7.2).
+"""Weekly measures, dynamic regret and recovery time (formulation v2.4, 5.2; spec v2.0, 7.2).
 
 Regret is computed on the agent's own decisions (mandatory reds are shared by
 the agent and the oracle), in expectation given the decisions taken:
@@ -89,32 +89,61 @@ class CoverageTracker:
                 len(brk_ctl) / len(brk_all) if brk_all else np.nan)
 
 
+def relative_gap(weekly: pd.DataFrame, start: int, stop: int) -> float:
+    """Regret over weeks [start, stop) as a share of the oracle value, eq. (19a)."""
+    oracle = float(weekly["oracle"].iloc[start:stop].sum())
+    regret = float(weekly["regret"].iloc[start:stop].sum())
+    return regret / oracle if oracle > 0 else np.nan
+
+
 def recovery_times(weekly: pd.DataFrame, change_weeks: list[int], epsilon: float,
-                   smoothing: int) -> list[dict]:
-    """Recovery time vartheta_j after each rupture (formulation v2.3, 5.2)."""
-    n = weekly["n_decisions"].to_numpy(float)
-    gap = weekly["regret"].to_numpy(float) / np.maximum(n, 1)
-    j_star = weekly["oracle_rate"].to_numpy(float)
+                   smoothing: int, reference_weeks: int, settle_weeks: int = 0) -> list[dict]:
+    """Recovery time vartheta_j after each rupture, eq. (19b), formulation v2.4.
+
+    The agent is compared with itself: it has recovered when its gap to the
+    oracle, averaged over `smoothing` weeks, is back within `epsilon` of the
+    gap it had over the `reference_weeks` weeks before the rupture (fewer if
+    the previous rupture is closer). The search stops at the next rupture or
+    at the horizon; a rupture without recovery is censored. For a gradual
+    drift, `settle_weeks` is its length D: the reference stays before the
+    drift starts and the count starts once the new regime is in place. A
+    change that leaves no full window before the next one or the horizon is
+    marked `measurable = False`, not censored. When the previous
+    rupture is censored, the reference level is already degraded: the entry
+    is flagged with `previous_censored`.
+    """
     W = len(weekly)
     out = []
     bounds = list(change_weeks) + [W]
     for j, start in enumerate(change_weeks):
+        previous = change_weeks[j - 1] if j > 0 else 0
+        ref_start = max(previous, start - reference_weeks)
+        reference = relative_gap(weekly, ref_start, start) if start > ref_start else np.nan
         stop = bounds[j + 1]
-        tau, censored = np.nan, True
-        for w in range(start, stop - smoothing + 1):
-            window = slice(w, w + smoothing)
-            if gap[window].mean() <= epsilon * abs(j_star[window].mean()):
-                tau, censored = float(w - start), False
+        gaps = []
+        if np.isfinite(reference):
+            gaps = [relative_gap(weekly, w, w + smoothing)
+                    for w in range(min(start + settle_weeks, stop), stop - smoothing + 1)]
+        # no full window before the next rupture or the horizon: nothing to measure
+        measurable = len(gaps) > 0
+        tau, censored = np.nan, measurable
+        peak = float(np.nanmax(gaps)) if measurable else np.nan
+        for u, g in enumerate(gaps):
+            if g <= reference + epsilon:
+                tau, censored = float(u), False
                 break
-        out.append({"rupture_week": int(start), "tau": tau, "censored": censored})
+        out.append({"rupture_week": int(start), "reference_gap": reference,
+                    "peak_gap": peak, "tau": tau, "censored": censored,
+                    "measurable": measurable,
+                    "previous_censored": bool(j > 0 and out[j - 1]["censored"])})
     return out
 
 
 def summarise(weekly: pd.DataFrame, change_weeks: list[int], variation, epsilon: float,
-              smoothing: int) -> dict:
+              smoothing: int, reference_weeks: int, settle_weeks: int = 0) -> dict:
     oracle_total = float(weekly["oracle"].sum())
     regret_total = float(weekly["regret"].sum())
-    rec = recovery_times(weekly, change_weeks, epsilon, smoothing)
+    rec = recovery_times(weekly, change_weeks, epsilon, smoothing, reference_weeks, settle_weeks)
     taus = [r["tau"] for r in rec if not r["censored"]]
     fraud_green = float(weekly["hidden_green_fraud"].sum())
     return {

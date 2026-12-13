@@ -3,9 +3,9 @@
 Simulator for the PhD thesis *Clustering-Guided Reinforcement Learning for
 Adaptive and Auditable Customs Risk Targeting* (Nyami Nyate, University of
 Zambia). It follows *Spécification du simulateur v2.0*; equation numbers in
-the code refer to *Formulation du problème v2.3*.
+the code refer to *Formulation du problème v2.4*.
 
-**Version 1.0 (v1):** DGDA routing rules and the four SYDONIA circuits
+**Version 1.1 (v1):** DGDA routing rules and the four SYDONIA circuits
 (green V, blue B = post-clearance audit, yellow J = documentary, red R =
 documentary + visit); three weekly capacities (documentary, visit, PCA) with
 mandatory reds served first; importers (regular, occasional, fugitive) and
@@ -35,11 +35,11 @@ editable mode, so `import crtsim` works from any script.
 pytest
 ```
 
-51 tests, about one minute. They cover legal routing, capacities and the
+56 tests, about two minutes. They cover legal routing, capacities and the
 fugitive reserve, operator records, the label queue (blue results after
 exactly δ_B weeks, nothing revealed early), no recovery after release from
 fugitives, common random numbers in detection, the LP oracle against brute
-force, determinism, the Gymnasium wrapper, the dependency rules between
+force, the relative recovery time, determinism, the Gymnasium wrapper, the dependency rules between
 layers, source tags, and sanity checks with known answers.
 
 ## Run

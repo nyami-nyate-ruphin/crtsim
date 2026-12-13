@@ -1,4 +1,4 @@
-"""Importers and customs brokers (formulation v2.3, sections 1-2; spec v2.0, 5.2).
+"""Importers and customs brokers (formulation v2.4, sections 1-2; spec v2.0, 5.2).
 
 Only a licensed broker can lodge a declaration, on behalf of an importer who
 pays for it. Brokers are a fixed population with a hidden propensity to

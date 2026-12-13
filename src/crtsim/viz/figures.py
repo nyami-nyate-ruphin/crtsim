@@ -116,6 +116,16 @@ def load_summaries(experiment_dir: str | Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def load_recovery(experiment_dir: str | Path) -> pd.DataFrame:
+    """One row per rupture and run: reference gap, peak gap, recovery time, eq. (19b)."""
+    rows = []
+    for path in Path(experiment_dir).glob("*/*/cap=*/seed=*/summary.json"):
+        s = json.loads(path.read_text(encoding="utf-8"))
+        for r in s.get("recovery", []):
+            rows.append({**_ids(path.parent), **r})
+    return pd.DataFrame(rows)
+
+
 # --------------------------------------------------------------------------- #
 # Tables
 # --------------------------------------------------------------------------- #
@@ -136,6 +146,31 @@ def summary_table(summaries: pd.DataFrame) -> pd.DataFrame:
         })
     return (summaries.groupby(["scenario", "agent", "cap"]).apply(agg, include_groups=False)
             .reset_index())
+
+
+def recovery_table(recovery: pd.DataFrame) -> pd.DataFrame:
+    """Per scenario, agent and capacity: measurable ruptures, censored share,
+    recovery time (recovered ruptures only) and cost of the rupture (peak minus
+    reference gap). Changes that end with the horizon are left out."""
+    if recovery.empty:
+        return pd.DataFrame()
+    d = recovery.assign(excess_gap=recovery["peak_gap"] - recovery["reference_gap"])
+    if "measurable" in d:
+        d = d[d["measurable"].astype(bool)]
+    out = d.groupby(["scenario", "agent", "cap"]).agg(
+        ruptures=("tau", "size"),
+        censored=("censored", "sum"),
+        after_censored=("previous_censored", "sum"),
+        recovery_weeks_mean=("tau", "mean"),
+        recovery_weeks_max=("tau", "max"),
+        reference_gap_pct=("reference_gap", "mean"),
+        peak_gap_pct=("peak_gap", "mean"),
+        excess_gap_pct=("excess_gap", "mean"),
+    ).reset_index()
+    for col in ("reference_gap_pct", "peak_gap_pct", "excess_gap_pct"):
+        out[col] *= 100
+    out["censored_pct"] = 100 * out["censored"] / out["ruptures"]
+    return out
 
 
 # --------------------------------------------------------------------------- #

@@ -6,6 +6,7 @@ Writes to <project>/figures/<experiment>/:
     cumulative_regret_cap=<doc>-<vis>-<pca>.png/.pdf/.csv   (one per capacity set)
     operational_cap=<doc>-<vis>-<pca>.png/.pdf/.csv
     summary_table.csv
+    recovery_table.csv   (one row per scenario and agent, eq. 19b)
 """
 
 from __future__ import annotations
@@ -20,10 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from crtsim.viz.figures import (  # noqa: E402
+    load_recovery,
     load_summaries,
     load_weekly,
     plot_cumulative_regret,
     plot_operational,
+    recovery_table,
     summary_table,
 )
 
@@ -42,6 +45,7 @@ def main() -> None:
     summaries = load_summaries(exp)
     table = summary_table(summaries)
     table.to_csv(out / "summary_table.csv", index=False)
+    recovery_table(load_recovery(exp)).to_csv(out / "recovery_table.csv", index=False)
 
     # Regime changes per scenario, read from one saved run.
     changes = {}
@@ -54,6 +58,7 @@ def main() -> None:
         print("wrote", plot_cumulative_regret(weekly, cap, out / f"cumulative_regret_cap={cap}", changes))
         print("wrote", plot_operational(summaries, cap, out / f"operational_cap={cap}"))
     print("wrote", out / "summary_table.csv")
+    print("wrote", out / "recovery_table.csv")
 
 
 if __name__ == "__main__":

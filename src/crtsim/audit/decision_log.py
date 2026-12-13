@@ -1,4 +1,4 @@
-"""Decision log, eq. (26) of the formulation v2.3:
+"""Decision log, eq. (26) of the formulation v2.4:
 
     l_t = (t, i, m, g, c_t, v, e_t, z_t, rho_t, b_t, lambda_w, origin, rule, a_t, certificate)
 

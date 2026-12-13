@@ -1,7 +1,7 @@
 """Contracts between layers (specification v2.0, section 4).
 
 Agents may import this module and nothing else from crtsim. Equation numbers
-refer to the problem formulation v2.3.
+refer to the problem formulation v2.4.
 """
 
 from __future__ import annotations

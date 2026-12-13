@@ -94,8 +94,9 @@ agent:
   params: {}
 
 evaluation:
-  epsilon: 0.10
-  smoothing: 4
+  epsilon: 0.05          # recovery: back within 5 points of the agent's own pre-rupture gap
+  smoothing: 4           # weeks averaged when testing recovery
+  reference_weeks: 8     # weeks before a rupture that set the agent's own level
   coverage_window: 13
 
 logging:

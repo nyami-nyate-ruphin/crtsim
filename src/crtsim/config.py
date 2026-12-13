@@ -155,8 +155,9 @@ class AgentConfig:
 
 @dataclass(frozen=True)
 class EvaluationConfig:
-    epsilon: float = 0.10
-    smoothing: int = 4
+    epsilon: float = 0.05          # recovery tolerance, in points of the oracle value (eq. 19b)
+    smoothing: int = 4             # s, weeks averaged when testing recovery
+    reference_weeks: int = 8       # L, weeks before a rupture that set the agent's own level
     coverage_window: int = 13
 
 
@@ -403,7 +404,8 @@ def validate(cfg: Config) -> None:
 
     _check(cfg.profiles.model in ("fixed", "clustering"), "profiles.model: fixed | clustering")
     e = cfg.evaluation
-    _check(e.epsilon >= 0 and e.smoothing >= 1 and e.coverage_window >= 1, "evaluation settings")
+    _check(e.epsilon >= 0 and e.smoothing >= 1 and e.reference_weeks >= 1
+           and e.coverage_window >= 1, "evaluation settings")
     _check(cfg.logging.level in ("full", "inspected_only", "none"), "logging.level")
     _check(isinstance(cfg.run.seed, int) and cfg.run.seed >= 0, "run.seed must be an int >= 0")
     for key, tag in asdict(cfg.sources).items():

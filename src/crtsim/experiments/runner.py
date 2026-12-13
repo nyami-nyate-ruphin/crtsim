@@ -174,7 +174,9 @@ def simulate(cfg: Config) -> tuple[pd.DataFrame, dict, dict]:
     weekly["cum_regret"] = weekly["regret"].cumsum()
     variation = world.variation_budget()
     summary = summarise(weekly, world.change_weeks, variation,
-                        cfg.evaluation.epsilon, cfg.evaluation.smoothing)
+                        cfg.evaluation.epsilon, cfg.evaluation.smoothing,
+                        cfg.evaluation.reference_weeks,
+                        cfg.scenario.drift_length if cfg.scenario.kind == "drift" else 0)
     pop = world.operators
     arrays = {
         "truth": {

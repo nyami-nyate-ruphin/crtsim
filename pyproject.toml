@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crtsim"
-version = "1.0.0"
+version = "1.1.0"
 description = "Non-stationary customs risk targeting simulator (PhD thesis, UNZA)"
 authors = [{ name = "Nyami Nyate" }]
 requires-python = ">=3.10"
