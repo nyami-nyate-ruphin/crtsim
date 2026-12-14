@@ -141,6 +141,9 @@ class _SB3Base:
     def explored_flags(self) -> np.ndarray:
         return np.asarray(self.adapt.week_explored, dtype=bool)
 
+    def counterfactual_actions(self) -> np.ndarray:
+        return np.asarray(self.adapt.week_counterfactual, dtype=np.int64)
+
 
 # --------------------------------------------------------------------------- #
 class DQNAgent(_SB3Base):

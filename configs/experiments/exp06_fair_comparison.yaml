@@ -1,0 +1,10 @@
+# v2.1 confirmatory comparison (ANALYSIS_PLAN_v2.1.md). Fresh seeds 200-229,
+# never used before. Hyperparameters fixed by tune01/tune02 before this run.
+experiment: exp06_fair_comparison
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [xgboost, xgboost_dual, xgboost_dual_context, bandit_fair]
+seeds: {start: 200, count: 30}
+set:
+  logging.level: none

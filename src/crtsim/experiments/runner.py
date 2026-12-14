@@ -168,15 +168,27 @@ def simulate(cfg: Config) -> tuple[pd.DataFrame, dict, dict]:
         feedback, record = env.end_week()
         flags = getattr(agent, "explored_flags", None)
         explored = None
+        random_cost = random_gain = 0.0
         if flags is not None:
             explored = np.zeros(batch.size, dtype=bool)
             explored[dec] = flags()
+            cf_fn = getattr(agent, "counterfactual_actions", None)
+            if cf_fn is not None:
+                cf = np.full(batch.size, -1, dtype=np.int64)
+                cf[dec] = cf_fn()
+                idx = np.flatnonzero(explored & (cf >= 0))
+                taken = record.actions[idx]
+                # direct cost: expected gain the agent's own choice would have had,
+                # minus that of the random control (true gains, known to the simulator)
+                random_gain = float(batch.gains[idx, taken].sum())
+                random_cost = float(batch.gains[idx, cf[idx]].sum()) - random_gain
         n_alarms = len(agent.alarms())
         agent.end_of_week(feedback)
         alarm = len(agent.alarms()) > n_alarms
         row = week_metrics(record, value, agent.estimates(),
                            true_cell_rates(batch, cfg.world.n_types), alarm, lam,
                            int(explored.sum()) if explored is not None else 0)
+        row["random_cost"], row["random_gain"] = random_cost, random_gain
         row["coverage_importers"], row["coverage_brokers"] = coverage.add(record)
         rows.append(row)
         log.add(record, lam=lam, explored=explored)

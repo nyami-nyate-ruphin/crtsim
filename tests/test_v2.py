@@ -116,3 +116,30 @@ def test_random_controls_are_logged(cfg_factory):
     log = arrays["log"].to_frame()
     assert summary["random_controls"] == int((log["origin"] == "random").sum()) > 0
     assert (log.loc[log["origin"] == "random", "action"] != 0).all()
+
+
+@pytest.mark.parametrize("variant", ["xgboost_dual", "xgboost_dual_context", "bandit_fair"])
+def test_fair_comparison_agents(cfg_factory, variant):
+    """v2.1 variants run, keep their own results folder and log prices."""
+    from crtsim.experiments.runner import run_dir_for
+    cfg = cfg_factory("S1", variant, **{"simulation.weeks": 8, "scenario.change_weeks": [4]})
+    assert run_dir_for(cfg).parent.parent.name == f"{cfg.agent.name}~{cfg.agent.label}"
+    weekly, _, _ = simulate(cfg)
+    assert weekly["n_forced"].sum() == 0
+    assert np.isfinite(weekly["lambda_doc"]).all()
+    assert weekly["n_random"].sum() == 0              # same inspection budget: no random controls
+
+
+def test_direct_cost_of_random_controls_is_logged(cfg_factory):
+    over = {"simulation.weeks": 10, "agent.params.adaptation.epsilon": 0.3,
+            "agent.params.adaptation.alarm": False}
+    weekly, summary, _ = simulate(cfg_factory("S0", "bandit", **over))
+    assert summary["random_controls"] > 0
+    assert np.isfinite(summary["random_cost_per_control"])
+    assert (weekly.loc[weekly["n_random"] == 0, "random_cost"] == 0).all()
+
+
+def test_nested_agent_override(cfg_factory):
+    cfg = cfg_factory("S0", "bandit", **{"agent.params.adaptation.epsilon": 0.07})
+    assert cfg.agent.params["adaptation"]["epsilon"] == 0.07
+    assert cfg.agent.params["adaptation"]["memory"] is True          # rest of the yaml kept

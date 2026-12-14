@@ -1,0 +1,11 @@
+# Bandit for the fair comparison (v2.1): no random controls, so that its
+# inspection budget equals XGBoost's. Memory and alarm as in v2.
+agent:
+  name: bandit
+  label: fair
+  params:
+    alpha: 0.05
+    target: irregular
+    sampling: thompson
+    adaptation: {memory: true, alarm: true, exploration: false,
+                 price_rule: dual, price_smoothing: 0.5}

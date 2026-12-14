@@ -1,0 +1,7 @@
+# XGBoost with the bandit's allocation rule: expected reward per channel and
+# dual prices (v2.1, fair comparison). Same information as the v1 reference.
+agent:
+  name: xgboost
+  label: dual
+  params: {min_labels: 100, n_estimators: 100, max_depth: 4, learning_rate: 0.1,
+           allocation: dual, features: all, rule_results: true}

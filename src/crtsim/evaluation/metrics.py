@@ -216,6 +216,11 @@ def summarise(weekly: pd.DataFrame, change_weeks: list[int], variation, epsilon:
         "selection_bias_mean": float(np.nanmean(weekly["selection_bias"])) if weekly["selection_bias"].notna().any() else np.nan,
         "selection_bias_ipw_mean": float(np.nanmean(weekly["selection_bias_ipw"])) if weekly["selection_bias_ipw"].notna().any() else np.nan,
         "random_controls": int(weekly["n_random"].sum()),
+        "random_cost_total": float(weekly["random_cost"].sum()) if "random_cost" in weekly else np.nan,
+        "random_cost_per_control": (float(weekly["random_cost"].sum()) / max(1, int(weekly["n_random"].sum())))
+        if "random_cost" in weekly else np.nan,
+        "random_cost_share_of_oracle": (float(weekly["random_cost"].sum()) / float(weekly["oracle"].sum()))
+        if "random_cost" in weekly else np.nan,
         "weeks": int(len(weekly)),
         "dynamic_regret": regret_total,
         "regret_share_of_oracle": regret_total / oracle_total if oracle_total > 0 else np.nan,

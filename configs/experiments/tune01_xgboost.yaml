@@ -1,0 +1,11 @@
+# v2.1 step 1: equal tuning budget (6 settings, tuning seeds 1-4, S0 and S1).
+experiment: tune01_xgboost
+base: base.yaml
+grid:
+  scenario: [S0, S1]
+  agent: [xgboost_dual]
+  agent.params.max_depth: [3, 4, 6]
+  agent.params.n_estimators: [100, 300]
+seeds: {start: 1, count: 4}
+set:
+  logging.level: none

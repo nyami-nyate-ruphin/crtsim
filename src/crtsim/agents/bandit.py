@@ -150,6 +150,9 @@ class LinUCBAgent:
     def explored_flags(self) -> np.ndarray:
         return np.asarray(self.adapt.week_explored, dtype=bool)
 
+    def counterfactual_actions(self) -> np.ndarray:
+        return np.asarray(self.adapt.week_counterfactual, dtype=np.int64)
+
 
 def _dummy_obs() -> Observation:
     return Observation(0, 0, 0, 0, (0, 0, 0), (True,) * 4, np.zeros(1))  # last attribute: channel 0

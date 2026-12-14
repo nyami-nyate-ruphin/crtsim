@@ -289,6 +289,7 @@ class Adaptation:
         self._flow = np.zeros(self.n_cells)
         self.n_explored = 0
         self.week_explored: list[bool] = []
+        self.week_counterfactual: list[int] = []   # agent's own choice for random controls, else -1
         self._price_inputs = (0, (0, 0, 0))
 
     # ------------------------------------------------------------------ #
@@ -335,7 +336,12 @@ class Adaptation:
             self.remember(obs, True, pi)
             self.n_explored += 1
             self.week_explored.append(True)
+            # what the agent would have done: its direct cost is measured on it
+            net = np.asarray(scores, dtype=float) - self.prices.penalty()
+            mask = np.asarray(obs.action_mask, dtype=bool)
+            self.week_counterfactual.append(int(np.argmax(np.where(mask, net, -np.inf))))
             return a
+        self.week_counterfactual.append(-1)
         legal = legal_actions(obs)
         self.prices.record_scores(obs, scores, legal)
         net = np.asarray(scores, dtype=float) - self.prices.penalty()
@@ -358,6 +364,7 @@ class Adaptation:
             self.prices.record(preferred)
             self.remember(obs, False, 1.0)
         self.week_explored.append(explored is not None)
+        self.week_counterfactual.append(-1)
 
     def remember(self, obs: Observation, explored: bool, pi: float) -> None:
         self._pending[id(obs)] = (obs, explored, pi)
@@ -413,6 +420,7 @@ class Adaptation:
         self.psi_trace.append(self.monitor.last_psi)
         self._flow[:] = 0.0
         self.week_explored = []
+        self.week_counterfactual = []
         self.week = w + 1
         return out
 

@@ -1,0 +1,7 @@
+# XGBoost, dual prices, and exactly the bandit's information: its context
+# variables only, no results from mandatory reds (v2.1, fair comparison).
+agent:
+  name: xgboost
+  label: dual_context
+  params: {min_labels: 100, n_estimators: 100, max_depth: 4, learning_rate: 0.1,
+           allocation: dual, features: context, rule_results: false}
