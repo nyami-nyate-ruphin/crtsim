@@ -3,5 +3,6 @@
 agent:
   name: xgboost
   label: dual
+  # max_depth 4, n_estimators 100 kept by tune01 (TUNING_v2.1.md)
   params: {min_labels: 100, n_estimators: 100, max_depth: 4, learning_rate: 0.1,
            allocation: dual, features: all, rule_results: true}

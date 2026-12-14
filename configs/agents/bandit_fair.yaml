@@ -4,8 +4,8 @@ agent:
   name: bandit
   label: fair
   params:
-    alpha: 0.05
+    alpha: 0.02             # tune02 (TUNING_v2.1.md)
     target: irregular
     sampling: thompson
     adaptation: {memory: true, alarm: true, exploration: false,
-                 price_rule: dual, price_smoothing: 0.5}
+                 price_rule: dual, price_smoothing: 1.0}   # tune02
