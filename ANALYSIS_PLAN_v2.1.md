@@ -136,6 +136,18 @@ La numérotation du plan fait foi. La note d'analyse du 14 décembre numérote a
 
 Toute modification après le lancement est ajoutée ici, datée, avec sa raison et son commit. Les résultats obtenus avant l'amendement restent publiés.
 
+#### Amendement A1 — décision sur la marge d'équivalence (14 décembre 2026, avant toute exécution sur les graines 200 à 229)
+
+- **Marge principale :** ±5 points de regret pour la comparaison entre le bandit contextuel et XGBoost (H1 : bandit~fair contre xgboost~dual). D'après la calibration d'exp02, ce seuil correspond à environ 24 redressements de montant moyen par an, pour un bureau qui traite 1 000 déclarations par semaine.
+- **Raison du choix :** c'est un compromis entre la pertinence opérationnelle et ce que permettent de trancher 30 graines appariées.
+  - ±3 points laisserait surtout des résultats indéterminés.
+  - ±10 points accepterait comme négligeable un écart d'environ 48 redressements par an et par bureau.
+- **Sensibilités :** les marges de ±3 et ±10 points seront rapportées en analyses de sensibilité.
+- **Critère d'équivalence :** l'équivalence ne sera conclue que si le TOST est significatif après correction de Holm. Une absence de différence significative ne sera pas interprétée comme une preuve d'équivalence.
+- **Réserve :** la conversion en redressements repose sur les unités normalisées du simulateur, pas sur des montants financiers réels. La marge de ±5 points est donc une marge opérationnelle provisoire, pas une tolérance institutionnelle démontrée.
+- **Validation :** décision prise par l'auteur ; la validation par le promoteur est en cours. Elle ne pourra être réexaminée que sur une justification institutionnelle ou méthodologique documentée, jamais en fonction des résultats obtenus.
+- **Effet sur le plan :** aucun. ±5 points était déjà la marge de travail (section 6, `MARGIN = 5.0` dans `scripts/analyse_v21.py`).
+
 ### 9.7 Durée
 
 - Calcul : environ 2 h 30 (1 296 exécutions sur 2 cœurs).
