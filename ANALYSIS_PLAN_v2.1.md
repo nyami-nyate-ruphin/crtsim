@@ -2,6 +2,9 @@
 
 Ce plan fixe les hypothèses, les mesures, les tests et les décisions avant les exécutions confirmatoires. Il est daté par son commit git. Tout ce qui n'y figure pas est présenté comme exploratoire.
 
+- **Version initiale :** commit `cdfbf7fc9d628533280a82f26dfbc6621e89e15c`, 14 décembre 2026, 10 h 32 (UTC+3).
+- **Révision avant lancement :** voir la section 9. Aucune exécution confirmatoire n'avait eu lieu à cette date.
+
 ## 1. Pourquoi ce plan
 
 L'analyse de la v2 (exp02, graines 100 à 109) a servi à formuler les hypothèses. Elle ne peut donc pas les confirmer. Deux constats en découlent :
@@ -33,7 +36,15 @@ L'analyse de la v2 (exp02, graines 100 à 109) a servi à formuler les hypothès
 
 ## 4. Graines, taille et puissance
 
-- **Graines nouvelles : 200 à 229, soit n = 30 appariées.** Elles n'ont jamais servi. Les graines 100 à 109 ont servi à formuler les hypothèses et les graines 1 à 4 au réglage.
+- **Graines nouvelles : 200 à 229, soit n = 30 appariées.** Elles n'ont jamais servi, et c'est vérifié avant lancement :
+  - aucun dossier `seed=2xx` dans `results/` ;
+  - aucune occurrence dans l'historique git des configurations, des tests et des scripts ;
+  - les essais de réglage de la v2 ont utilisé les graines 1 à 4 ;
+  - les diagnostics ponctuels ont utilisé les graines 1, 3, 4 et 100 ;
+  - les tests utilisent les graines 0 à 11.
+
+  Les graines 100 à 119 ont servi en v0 à v2 et ont permis de formuler les hypothèses. Chaque graine engendre ses flux aléatoires par `SeedSequence(graine).spawn`, ce qui les rend indépendants d'une graine à l'autre.
+- **Mêmes graines pour tous.** Les 30 graines sont les mêmes pour les quatre agents, les cinq scénarios et les cinq valeurs de ε. Toutes les comparaisons sont appariées.
 - **Puissance attendue.** Projetée à partir des écarts-types appariés d'exp02, n = 30 détecte avec 80 % de puissance (α = 0,05) une différence de regret d'environ :
   - 2,2 points en S2 ;
   - 3,8 points en S4 et 4,4 points en S0 ;
@@ -72,3 +83,60 @@ L'analyse de la v2 (exp02, graines 100 à 109) a servi à formuler les hypothès
 - Le clustering des profils (v4, article 3).
 - PPO avec démarrage par imitation de la règle de canal.
 - L'adversaire de la v3.
+
+## 9. Révision avant lancement (aucune donnée confirmatoire vue)
+
+### 9.1 Correspondance des hypothèses
+
+La numérotation du plan fait foi. La note d'analyse du 14 décembre numérote autrement : ses questions « Allocation », « Information », « Adaptation » et « Exploration » correspondent ici à H2, H3, H1 et H4, et H5.
+
+### 9.2 Justification de la marge d'équivalence
+
+±5 points reste l'hypothèse de travail. Elle doit être validée par le promoteur avant la rédaction des conclusions d'équivalence. Les éléments disponibles, mesurés sur exp02 (oracle, 104 semaines, 1 000 déclarations par semaine pour un bureau) :
+
+| Élément | Valeur |
+|---|---|
+| Rendement de l'oracle | 7,3 unités par semaine |
+| Valeur moyenne d'une fraude détectée | 0,80 unité |
+| **5 points de regret** | 0,36 unité par semaine, soit environ **24 redressements de montant moyen par an et par bureau**, ou 0,8 % de la valeur totale de la fraude |
+| Variabilité d'un même agent d'une graine à l'autre (écart-type du regret) | 7 à 14 points |
+| Écarts déjà observés | 10,7 points (XGBoost contre bandit en S0) ; 17 à 19 points (effet des prix) |
+
+- **Conversion en monnaie.** Elle demande le montant moyen redressé par irrégularité à la DGDA. Ce montant n'est pas disponible avant l'autorisation NASREC.
+- **Point à trancher avec le promoteur :** 24 redressements de montant moyen par an et par bureau sont-ils un écart négligeable ?
+
+### 9.3 Analyse de sensibilité (pré-enregistrée)
+
+- Le TOST est aussi calculé avec des marges de ±3 et ±10 points. Ces résultats sont rapportés comme analyses de sensibilité.
+- Trois conclusions sont possibles par scénario :
+  - différence significative (p corrigé < 0,05) ;
+  - équivalence démontrée (TOST corrigé < 0,05 pour la marge principale) ;
+  - indéterminé.
+- En S1 et S3, la marge principale est à la limite de la puissance : un résultat indéterminé y est attendu et sera écrit comme tel.
+
+### 9.4 Équité du réglage
+
+| Condition | Bandit | XGBoost |
+|---|---|---|
+| Budget de recherche | 6 réglages | 6 réglages |
+| Graines de réglage | 1 à 4 | 1 à 4 |
+| Scénarios | S0, S1 | S0, S1 |
+| Critère de sélection | regret moyen le plus faible | regret moyen le plus faible |
+
+- Les graines 200 à 229 ne servent à aucune étape du réglage.
+- Le réglage retenu est écrit dans `configs/agents/` et commité avant exp06.
+
+### 9.5 Critères d'exclusion
+
+- Aucune exécution n'est exclue.
+- Une exécution qui échoue est relancée avec la même graine et le même code, et l'incident est noté.
+- Toutes les exécutions d'une même expérience portent la même empreinte de code (`meta.json`). Sinon, l'expérience est relancée entièrement.
+
+### 9.6 Amendements
+
+Toute modification après le lancement est ajoutée ici, datée, avec sa raison et son commit. Les résultats obtenus avant l'amendement restent publiés.
+
+### 9.7 Durée
+
+- Calcul : environ 2 h 30 (1 296 exécutions sur 2 cœurs).
+- Sélection du réglage, analyse et figures : environ 15 minutes de plus.

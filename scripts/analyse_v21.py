@@ -27,6 +27,7 @@ import pandas as pd
 from scipy import stats
 
 MARGIN = 5.0          # equivalence margin, points of the oracle value (H1)
+SENSITIVITY_MARGINS = (3.0, 10.0)   # pre-registered sensitivity analysis (plan, 9.3)
 ALPHA = 0.05
 
 
@@ -100,6 +101,9 @@ def paired(d: pd.DataFrame, a: str, b: str, metric: str, scenarios, family: str,
             p_low = stats.t.sf((mean + MARGIN) / se, n - 1)       # H0: diff <= -margin
             p_high = stats.t.cdf((mean - MARGIN) / se, n - 1)     # H0: diff >= +margin
             row["p_tost"] = max(p_low, p_high)
+            for m in SENSITIVITY_MARGINS:
+                row[f"p_tost_{m:g}"] = max(stats.t.sf((mean + m) / se, n - 1),
+                                           stats.t.cdf((mean - m) / se, n - 1))
             h90 = stats.t.ppf(0.95, n - 1) * se
             row["ci90_low"], row["ci90_high"] = mean - h90, mean + h90
         rows.append(row)
@@ -108,6 +112,11 @@ def paired(d: pd.DataFrame, a: str, b: str, metric: str, scenarios, family: str,
         out["p_holm"] = holm(out["p"])
         if tost:
             out["p_tost_holm"] = holm(out["p_tost"])
+            for m in SENSITIVITY_MARGINS:
+                out[f"p_tost_{m:g}_holm"] = holm(out[f"p_tost_{m:g}"])
+            out["conclusion"] = np.where(out["p_holm"] < ALPHA, "difference",
+                                         np.where(out["p_tost_holm"] < ALPHA, "equivalent",
+                                                  "indeterminate"))
     return out
 
 
@@ -178,7 +187,8 @@ def main() -> None:
     pd.set_option("display.width", 200)
     cols = ["family", "metric", "scenario", "diff", "ci95_low", "ci95_high", "dz", "p", "p_holm",
             "a_better_seeds"]
-    print(confirm[cols + [c for c in ("p_tost", "p_tost_holm") if c in confirm]].round(3).to_string(index=False))
+    extra = [c for c in ("p_tost_holm", "p_tost_3_holm", "p_tost_10_holm", "conclusion") if c in confirm]
+    print(confirm[cols + extra].round(3).to_string(index=False))
     print("written to", args.out)
 
 
