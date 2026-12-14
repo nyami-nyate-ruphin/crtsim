@@ -9,4 +9,4 @@ Layers (see the simulator specification, section 3):
     experiments runner and sweeps; viz builds figures from saved results only
 """
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"

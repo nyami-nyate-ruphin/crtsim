@@ -1,0 +1,26 @@
+# PPO with action masks (sb3-contrib MaskablePPO) on the penalised reward
+# r - sum_k lambda_k u_k(a); prices from the duals of last week's problem,
+# valued with the agent's cell estimates (eq. 20).
+agent:
+  name: ppo
+  params:
+    learning_rate: 0.0003
+    gamma: 0.9
+    gae_lambda: 0.95
+    n_steps: 2048
+    batch_size: 256
+    n_epochs: 10
+    ent_coef: 0.01
+    net_arch: [64, 64]
+    reward_signal: hit_amount   # irregularity x mean amount: same expectation, lower variance
+    capacity_prior: true        # start from channel shares matching the capacities
+    adaptation:
+      memory: true
+      alarm: true
+      exploration: true
+      psi_threshold: 0.10
+      hit_rate_trigger: true
+      epsilon: 0.02
+      epsilon_alarm: 0.05
+      price_rule: dual
+      price_smoothing: 0.5

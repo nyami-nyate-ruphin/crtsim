@@ -1,0 +1,13 @@
+# v2 ablation (formulation v2.4, section 6): each adaptation mechanism of the
+# bandit switched off in turn, full factorial. S0 measures false alarms.
+experiment: exp03_v2_ablation
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S4]
+  agent: [bandit]
+  agent.params.adaptation.memory: [true, false]
+  agent.params.adaptation.alarm: [true, false]
+  agent.params.adaptation.exploration: [true, false]
+seeds: {start: 100, count: 10}
+set:
+  logging.level: none

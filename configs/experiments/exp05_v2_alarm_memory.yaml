@@ -1,0 +1,13 @@
+# v2: forgetting only when the alarm sounds. gamma = 1 in quiet weeks (full
+# memory), gamma_alarm = 0.8 for the weeks after an alarm; no random controls.
+# Compared with exp03's variants on the same seeds.
+experiment: exp05_v2_alarm_memory
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S4]
+  agent: [bandit]
+  agent.params.adaptation.gamma: [1.0]
+  agent.params.adaptation.exploration: [false]
+seeds: {start: 100, count: 10}
+set:
+  logging.level: none

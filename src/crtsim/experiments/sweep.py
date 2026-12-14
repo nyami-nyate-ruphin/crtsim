@@ -69,6 +69,10 @@ def expand_experiment(path: str | Path, results_dir: Optional[str] = None,
     for scenario, agent, combo, seed in itertools.product(scenarios, agents, combos, seeds):
         overrides = {**fixed, **dict(zip(keys, combo)),
                      "run.seed": seed, "run.experiment": name, "run.overwrite": overwrite}
+        # variants of an agent's parameters (ablations) get their own results folder
+        variant = [f"{k.split('.')[-1]}={v}" for k, v in zip(keys, combo) if k.startswith("agent.params.")]
+        if variant and "agent.label" not in overrides:
+            overrides["agent.label"] = ",".join(variant)
         if results_dir is not None:
             overrides["run.results_dir"] = results_dir
         try:

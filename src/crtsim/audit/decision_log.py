@@ -3,8 +3,8 @@
     l_t = (t, i, m, g, c_t, v, e_t, z_t, rho_t, b_t, lambda_w, origin, rule, a_t, certificate)
 
 Origin: "rule_red" (mandatory red by HS rule), "agent", "forced" (the agent's
-choice was not admissible). In v1 there is no price lambda (NaN) and no
-extracted rule (empty). The certificate is identified by the declaration id;
+choice was not admissible) or "random" (a random control, eq. 22). v1
+agents have no prices lambda (NaN). No extracted rule before v4 (empty). The certificate is identified by the declaration id;
 the week its result becomes known is kept as `reveal_week`.
 """
 
@@ -21,7 +21,8 @@ from crtsim.interfaces import WeekRecord
 COLUMNS = (
     "t", "declaration_id", "week", "importer", "broker", "profile", "version",
     "importer_class", "broker_class", "regime", "presumed_fugitive",
-    "level_doc", "level_vis", "level_pca", "lambda", "origin", "rule",
+    "level_doc", "level_vis", "level_pca", "lambda_doc", "lambda_vis", "lambda_pca",
+    "origin", "rule",
     "proposed", "action", "reveal_week",
 )
 
@@ -34,7 +35,9 @@ class DecisionLog:
         self._chunks: list[pd.DataFrame] = []
         self._t0 = 0
 
-    def add(self, record: WeekRecord, version: int = 0, lam: float = np.nan) -> None:
+    def add(self, record: WeekRecord, version: int = 0, lam=None, explored=None) -> None:
+        """`lam`: prices (doc, vis, pca) used this week; `explored`: boolean per
+        declaration, True for random controls (eq. 22)."""
         b = record.batch
         n = b.size
         t = np.arange(self._t0, self._t0 + n, dtype=np.int64)
@@ -42,6 +45,9 @@ class DecisionLog:
         if self.level == "none":
             return
         origin = np.where(record.by_rule, "rule_red", np.where(record.forced, "forced", "agent"))
+        if explored is not None:
+            origin = np.where(np.asarray(explored, dtype=bool), "random", origin)
+        lam = np.full(3, np.nan) if lam is None else np.asarray(lam, dtype=float)
         frame = pd.DataFrame({
             "t": t,
             "declaration_id": record.week * 1_000_000 + np.arange(n, dtype=np.int64),
@@ -57,7 +63,9 @@ class DecisionLog:
             "level_doc": record.levels[:, 0].astype(np.int8),
             "level_vis": record.levels[:, 1].astype(np.int8),
             "level_pca": record.levels[:, 2].astype(np.int8),
-            "lambda": np.full(n, lam, dtype=float),
+            "lambda_doc": np.full(n, lam[0]),
+            "lambda_vis": np.full(n, lam[1]),
+            "lambda_pca": np.full(n, lam[2]),
             "origin": origin,
             "rule": np.full(n, "", dtype=object),
             "proposed": record.proposed.astype(np.int8),

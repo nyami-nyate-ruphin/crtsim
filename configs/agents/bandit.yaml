@@ -1,0 +1,23 @@
+# Contextual bandit of the proposal: LinUCB per control channel, resource
+# prices (eq. 17) and the three adaptation mechanisms (eqs. 20-23).
+agent:
+  name: bandit
+  params:
+    alpha: 0.05
+    target: irregular
+    sampling: thompson
+    ridge: 1.0
+    adaptation:
+      memory: true
+      alarm: true
+      exploration: true
+      gamma: 0.97
+      gamma_alarm: 0.80
+      alarm_weeks: 4
+      psi_threshold: 0.10
+      hit_rate_trigger: true
+      epsilon: 0.02
+      epsilon_alarm: 0.05
+      price_rule: dual
+      price_smoothing: 0.5
+      price_eta: 0.05

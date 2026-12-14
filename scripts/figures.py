@@ -7,6 +7,7 @@ Writes to <project>/figures/<experiment>/:
     operational_cap=<doc>-<vis>-<pca>.png/.pdf/.csv
     summary_table.csv
     recovery_table.csv   (one row per scenario and agent, eq. 19b)
+    ablation.png/.pdf/.csv   (experiments whose agents carry a variant label)
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from crtsim.viz.figures import (  # noqa: E402
     load_summaries,
     load_weekly,
     plot_cumulative_regret,
+    plot_ablation,
     plot_operational,
     recovery_table,
     summary_table,
@@ -53,6 +55,10 @@ def main() -> None:
         any_run = next((exp / sc).glob("*/cap=*/seed=*/truth.npz"))
         with np.load(any_run) as truth:
             changes[sc] = truth["change_weeks"].tolist()
+
+    if summaries["agent"].str.contains("~").any():          # an ablation
+        print("wrote", plot_ablation(summaries, out / "ablation"))
+        return
 
     for cap in sorted(weekly["cap"].unique()):
         print("wrote", plot_cumulative_regret(weekly, cap, out / f"cumulative_regret_cap={cap}", changes))

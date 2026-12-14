@@ -22,4 +22,7 @@ dependencies:
   - pip:
       - gymnasium==0.29.1
       - xgboost==2.0.3   # CPU wheel from PyPI (the conda package can pull CUDA builds)
+      - torch==2.3.1     # v2 (DQN, PPO); the Windows wheel on PyPI is CPU-only
+      - stable-baselines3==2.3.2
+      - sb3-contrib==2.3.0
       - -e .

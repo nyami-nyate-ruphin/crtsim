@@ -31,6 +31,11 @@ AGENT_STYLE = {
     "informed": {"color": "#666666", "ls": "--", "label": "Informed (benchmark)"},
 }
 
+# v2 measures averaged over seeds when present (alarms, eq. 24; bias, eq. 23; cost)
+V2_COLUMNS = ("alarms", "false_alarms", "false_alarms_per_52_quiet_weeks",
+              "detection_delay_mean", "detection_censored", "selection_bias_mean",
+              "selection_bias_ipw_mean", "random_controls", "duration_s")
+
 # Operational metrics shown next to regret (spec v2.0, section 7).
 OPERATIONAL = [
     ("detection_rate", "Hit rate of controls", 100, "%"),
@@ -111,8 +116,12 @@ def load_summaries(experiment_dir: str | Path) -> pd.DataFrame:
     rows = []
     for path in Path(experiment_dir).glob("*/*/cap=*/seed=*/summary.json"):
         s = json.loads(path.read_text(encoding="utf-8"))
-        rows.append({**_ids(path.parent),
-                     **{k: v for k, v in s.items() if not isinstance(v, (list, dict))}})
+        row = {**_ids(path.parent),
+               **{k: v for k, v in s.items() if not isinstance(v, (list, dict))}}
+        meta = path.parent / "meta.json"
+        if meta.exists():
+            row["duration_s"] = json.loads(meta.read_text(encoding="utf-8")).get("duration_s")
+        rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -143,6 +152,7 @@ def summary_table(summaries: pd.DataFrame) -> pd.DataFrame:
             "censored_recoveries": g["recovery_censored"].sum(),
             "forced_reorientations": g["forced_reorientations"].sum(),
             **{f"{key}": g[key].mean() for key, *_ in OPERATIONAL},
+            **{key: g[key].mean() for key in V2_COLUMNS if key in g},
         })
     return (summaries.groupby(["scenario", "agent", "cap"]).apply(agg, include_groups=False)
             .reset_index())
@@ -263,6 +273,71 @@ def plot_operational(summaries: pd.DataFrame, cap: str, out_stem: str | Path,
         ax.grid(axis="y", visible=False)
     axes[0][0].set_yticks(range(len(agents)), [_style(a)["label"] for a in agents])
     fig.text(0.01, -0.04, f"Scenario {scenario}. Dot = mean over seeds, bar = 95 % interval.",
+             color=TEXT_2, fontsize=7.5)
+    fig.tight_layout()
+    return _save(fig, data, out_stem)
+
+
+def ablation_data(summaries: pd.DataFrame) -> pd.DataFrame:
+    """Per scenario and variant (agent~label): regret, detection delay, false
+    alarms and selection bias, mean and 95 % half-width over seeds."""
+    rows = []
+    for (scenario, agent), g in summaries.groupby(["scenario", "agent"]):
+        base, variant = agent.split("~", 1) if "~" in agent else (agent, "default")
+        row = {"scenario": scenario, "agent": base, "variant": variant, "n_seeds": len(g)}
+        for key, scale in (("regret_share_of_oracle", 100), ("detection_delay_mean", 1),
+                           ("false_alarms_per_52_quiet_weeks", 1), ("selection_bias_mean", 1),
+                           ("selection_bias_ipw_mean", 1), ("recovery_mean", 1)):
+            if key not in g:
+                continue
+            x = g[key].to_numpy(float) * scale
+            ok = np.isfinite(x)
+            row[key] = x[ok].mean() if ok.any() else np.nan
+            row[key + "_ci95"] = 1.96 * x[ok].std(ddof=1) / np.sqrt(ok.sum()) if ok.sum() > 1 else np.nan
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _variant_label(variant: str) -> str:
+    """'memory=True,alarm=False,exploration=True' -> 'memory + exploration'."""
+    if "=" not in variant:
+        return variant
+    pairs = [kv.split("=", 1) for kv in variant.split(",")]
+    if not all(v in ("True", "False", "true", "false") for _k, v in pairs):
+        return variant.replace(",", ", ")
+    on = [k for k, v in pairs if v in ("True", "true")]
+    return " + ".join(on) if on else "none"
+
+
+def plot_ablation(summaries: pd.DataFrame, out_stem: str | Path) -> Path:
+    """Regret per variant of the adaptation mechanisms, one panel per scenario."""
+    _apply_rc()
+    data = ablation_data(summaries)
+    data["label"] = data["variant"].map(_variant_label)
+    if data["agent"].nunique() > 1:
+        data["label"] = data["agent"] + ": " + data["label"]
+    order = (data.groupby("label")["regret_share_of_oracle"].mean().sort_values().index.tolist())
+    scenarios = sorted(data["scenario"].unique())
+    fig, axes = plt.subplots(1, len(scenarios), figsize=(2.6 * len(scenarios) + 1.4, 0.36 * len(order) + 1.2),
+                             sharey=True, squeeze=False)
+    for ax, sc in zip(axes[0], scenarios):
+        d = data[data["scenario"] == sc].set_index("label")
+        for y, lab in enumerate(order):
+            if lab not in d.index:
+                continue
+            colour = _style(str(d.loc[lab, "agent"]))["color"]
+            m = float(d.loc[lab, "regret_share_of_oracle"])
+            h = float(d.loc[lab, "regret_share_of_oracle_ci95"])
+            full = lab.endswith("memory + alarm + exploration") or lab.endswith("price_smoothing=0.5")
+            ax.hlines(y, m - h, m + h, color=colour, lw=2, alpha=1.0 if full else 0.55)
+            ax.plot(m, y, "o", ms=8, color=colour if full else "white", mec=colour, mew=2)
+        ax.set_title(sc, color=TEXT, fontsize=9, loc="left")
+        ax.set_xlabel("Regret, % of oracle")
+        ax.grid(axis="y", visible=False)
+        ax.set_ylim(-0.6, len(order) - 0.4)
+    axes[0][0].set_yticks(range(len(order)), order)
+    fig.text(0.01, -0.03, "Variants of the learning agents (mechanisms switched on, or parameter "
+             "value). Filled dot: default configuration. Mean over seeds, bar = 95 % interval.",
              color=TEXT_2, fontsize=7.5)
     fig.tight_layout()
     return _save(fig, data, out_stem)

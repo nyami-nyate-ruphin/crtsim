@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crtsim"
-version = "1.1.0"
+version = "2.0.0"
 description = "Non-stationary customs risk targeting simulator (PhD thesis, UNZA)"
 authors = [{ name = "Nyami Nyate" }]
 requires-python = ">=3.10"
@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gym = ["gymnasium>=0.29"]
+rl = ["torch>=2.1", "stable-baselines3>=2.3,<2.4", "sb3-contrib>=2.3,<2.4", "gymnasium>=0.29,<0.30"]
 test = ["pytest>=7"]
 
 [tool.setuptools.packages.find]
@@ -29,3 +30,4 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = ["ignore:.*deprecated - use.*:DeprecationWarning"]

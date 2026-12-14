@@ -54,6 +54,7 @@ class WeekBatch:
     u_recover: np.ndarray        # W_i
     psi: np.ndarray              # recovery probability after release, by importer type
     gains: np.ndarray            # expected reward of each channel, shape (n, 4), eq. (12)
+    fraud_prob: Optional[np.ndarray] = None   # true fraud probability (evaluation of estimates)
 
     @property
     def size(self) -> int:
@@ -154,6 +155,12 @@ class Agent(Protocol):
     def estimates(self) -> Optional[np.ndarray]: ...
 
     def alarms(self) -> list: ...
+
+    # Optional (v2 agents): resource prices lambda used this week, and which of
+    # this week's decisions were random controls (eq. 22). The runner reads
+    # them with getattr, so v1 agents need not define them.
+    # def prices(self) -> np.ndarray: ...
+    # def explored_flags(self) -> np.ndarray: ...
 
 
 class ProfileModel(Protocol):

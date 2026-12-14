@@ -2,7 +2,7 @@
 
 Output folder (spec, section 11):
 
-    results/<experiment>/<scenario>/<agent>/cap=<doc>-<vis>-<pca>/seed=<seed>/
+    results/<experiment>/<scenario>/<agent>[~<label>]/cap=<doc>-<vis>-<pca>/seed=<seed>/
         config_resolved.yaml  meta.json  weekly.csv  summary.json
         truth.npz  decisions.parquet  agent_final.npz
 
@@ -36,7 +36,7 @@ from crtsim.audit import DecisionLog
 from crtsim.config import Config, config_hash, save_config, source_table
 from crtsim.env.factory import build_environment
 from crtsim.env.legal_rules import legal_masks
-from crtsim.evaluation.metrics import CoverageTracker, summarise, week_metrics
+from crtsim.evaluation.metrics import CoverageTracker, summarise, true_cell_rates, week_metrics
 from crtsim.evaluation.oracle import weekly_lp
 from crtsim.interfaces import AgentContext
 from crtsim.seeding import make_streams
@@ -57,7 +57,7 @@ def run_dir_for(cfg: Config) -> Path:
         Path(cfg.run.results_dir)
         / cfg.run.experiment
         / cfg.scenario.name
-        / cfg.agent.name
+        / (f"{cfg.agent.name}~{cfg.agent.label}" if cfg.agent.label else cfg.agent.name)
         / f"cap={cfg.capacities.doc:.3f}-{cfg.capacities.vis:.3f}-{cfg.capacities.pca:.3f}"
         / f"seed={cfg.run.seed:03d}"
     )
@@ -161,14 +161,25 @@ def simulate(cfg: Config) -> tuple[pd.DataFrame, dict, dict]:
         value, x = weekly_lp(batch.gains[dec], legal, env.capacities.agent_total)
         oracle_choice.clear()
         oracle_choice.update(zip(dec.tolist(), x.argmax(axis=1).tolist()))
+        prices = getattr(agent, "prices", None)
+        lam = prices() if prices is not None else None          # prices used this week
         while obs is not None:
             obs = env.step(agent.act(obs))
         feedback, record = env.end_week()
+        flags = getattr(agent, "explored_flags", None)
+        explored = None
+        if flags is not None:
+            explored = np.zeros(batch.size, dtype=bool)
+            explored[dec] = flags()
+        n_alarms = len(agent.alarms())
         agent.end_of_week(feedback)
-        row = week_metrics(record, value)
+        alarm = len(agent.alarms()) > n_alarms
+        row = week_metrics(record, value, agent.estimates(),
+                           true_cell_rates(batch, cfg.world.n_types), alarm, lam,
+                           int(explored.sum()) if explored is not None else 0)
         row["coverage_importers"], row["coverage_brokers"] = coverage.add(record)
         rows.append(row)
-        log.add(record)
+        log.add(record, lam=lam, explored=explored)
 
     weekly = pd.DataFrame(rows)
     weekly["cum_regret"] = weekly["regret"].cumsum()
@@ -176,7 +187,8 @@ def simulate(cfg: Config) -> tuple[pd.DataFrame, dict, dict]:
     summary = summarise(weekly, world.change_weeks, variation,
                         cfg.evaluation.epsilon, cfg.evaluation.smoothing,
                         cfg.evaluation.reference_weeks,
-                        cfg.scenario.drift_length if cfg.scenario.kind == "drift" else 0)
+                        cfg.scenario.drift_length if cfg.scenario.kind == "drift" else 0,
+                        cfg.evaluation.detection_window)
     pop = world.operators
     arrays = {
         "truth": {

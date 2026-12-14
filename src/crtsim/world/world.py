@@ -75,6 +75,7 @@ class World:
             importer_types=imp_types, collusion=out["collusion"], fraud=out["fraud"],
             fraud_type=out["fraud_type"], recovered=out["recovered"], u_detect=out["u_detect"],
             u_recover=out["u_recover"], psi=out["psi"], gains=out["gains"],
+            fraud_prob=out["risk_score"],
         )
 
     def observe_inspections(self, week: int, rates) -> None:

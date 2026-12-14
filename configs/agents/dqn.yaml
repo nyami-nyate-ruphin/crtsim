@@ -1,0 +1,26 @@
+# DQN of the proposal (Stable-Baselines3), driven week by week because of the
+# delayed results; prices by duals, adaptation mechanisms as for the bandit.
+agent:
+  name: dqn
+  params:
+    learning_rate: 0.001
+    gamma: 0.9
+    batch_size: 256
+    gradient_steps: 50
+    net_arch: [64, 64]
+    memory_weeks: 13        # replay buffer with short memory (eq. 20 for neural agents)
+    full_memory_weeks: 104  # without short memory
+    alarm_keep_weeks: 2
+    eps_start: 0.2
+    eps_weeks: 10
+    reward_signal: hit_amount
+    adaptation:
+      memory: true
+      alarm: true
+      exploration: true
+      psi_threshold: 0.10
+      hit_rate_trigger: true
+      epsilon: 0.02
+      epsilon_alarm: 0.05
+      price_rule: dual
+      price_smoothing: 0.5

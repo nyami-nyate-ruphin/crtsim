@@ -1,0 +1,10 @@
+# v2 main experiment: the proposal's learning agents against the references,
+# on every exogenous scenario. Same seeds as exp01.
+experiment: exp02_v2_agents
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [random, rule_tree, xgboost, bandit, dqn, ppo, informed]
+seeds: {start: 100, count: 10}
+set:
+  logging.level: inspected_only

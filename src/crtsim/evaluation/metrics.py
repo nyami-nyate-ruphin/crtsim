@@ -18,8 +18,27 @@ import pandas as pd
 from crtsim.interfaces import B, J, R, REGIME_GREEN, V, WeekRecord
 
 
+def true_cell_rates(batch, n_cells: int) -> np.ndarray:
+    """Mean true fraud probability per profile in the week's flow (NaN if empty)."""
+    p = batch.fraud_prob if batch.fraud_prob is not None else batch.fraud.astype(float)
+    counts = np.bincount(batch.types, minlength=n_cells)
+    sums = np.bincount(batch.types, weights=p, minlength=n_cells)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(counts > 0, sums / counts, np.nan)
+
+
+def _l1(est, truth) -> float:
+    est = np.asarray(est, dtype=float)
+    ok = np.isfinite(est) & np.isfinite(truth)
+    return float(np.abs(est[ok] - truth[ok]).sum()) if ok.any() else np.nan
+
+
 def week_metrics(record: WeekRecord, oracle_value: float,
-                 estimates: Optional[np.ndarray] = None, true_p: Optional[np.ndarray] = None) -> dict:
+                 estimates: Optional[np.ndarray] = None, true_p: Optional[np.ndarray] = None,
+                 alarm: bool = False, prices=None, n_random: int = 0) -> dict:
+    """One row of weekly.csv. `estimates`: the agent's fraud rate per profile,
+    one row per estimator (naive eq. 20, IPW eq. 23); bias = L1 distance to the
+    true mean fraud probability per profile."""
     b = record.batch
     agent = ~record.by_rule
     acts = record.actions
@@ -29,9 +48,13 @@ def week_metrics(record: WeekRecord, oracle_value: float,
     controlled = agent & (acts != V)
     green_released = (b.regimes == REGIME_GREEN) & (acts == V) & b.fraud
     fugitive = b.importer_types == 2
-    bias = np.nan
+    bias = bias_ipw = np.nan
     if estimates is not None and true_p is not None:
-        bias = float(np.abs(np.asarray(estimates) - true_p).sum())
+        est = np.atleast_2d(np.asarray(estimates, dtype=float))
+        bias = _l1(est[0], true_p)
+        if est.shape[0] > 1:
+            bias_ipw = _l1(est[1], true_p)
+    lam = np.full(3, np.nan) if prices is None else np.asarray(prices, dtype=float)
     row = {
         "week": record.week,
         "n_arrivals": b.size,
@@ -64,6 +87,10 @@ def week_metrics(record: WeekRecord, oracle_value: float,
         "fugitive_fraud_recovered": float(record.recovered_actual[fugitive].sum()),
         "reserve_used_doc": record.reserve_used[0], "reserve_used_vis": record.reserve_used[1],
         "selection_bias": bias,
+        "selection_bias_ipw": bias_ipw,
+        "alarm": int(bool(alarm)),
+        "n_random": int(n_random),
+        "lambda_doc": lam[0], "lambda_vis": lam[1], "lambda_pca": lam[2],
     }
     return row
 
@@ -139,14 +166,56 @@ def recovery_times(weekly: pd.DataFrame, change_weeks: list[int], epsilon: float
     return out
 
 
+def detection_delays(alarm_weeks: list[int], change_weeks: list[int], horizon: int,
+                     settle_weeks: int = 0, window: int = 8) -> tuple[list[dict], dict]:
+    """Detection delay after each change, eq. (24), and false alarms.
+
+    The delay is counted from the start of the change; the search stops at the
+    next change or the horizon (censored if no alarm). An alarm is explained
+    when it falls between the start of a change and `window` weeks after its
+    end (`settle_weeks` for a drift); the others are false alarms.
+    """
+    alarms = sorted(int(a) for a in alarm_weeks)
+    bounds = list(change_weeks) + [horizon]
+    delays = []
+    for j, start in enumerate(change_weeks):
+        stop = bounds[j + 1]
+        hits = [a for a in alarms if start <= a < stop]
+        delays.append({"change_week": int(start),
+                       "delay": float(hits[0] - start) if hits else np.nan,
+                       "censored": not hits})
+    explained = [any(s <= a < s + settle_weeks + window for s in change_weeks) for a in alarms]
+    n_false = int(sum(not e for e in explained))
+    quiet_weeks = horizon - sum(min(horizon, s + settle_weeks + window) - s for s in change_weeks)
+    stats = {
+        "alarms": len(alarms),
+        "false_alarms": n_false,
+        "false_alarm_share": n_false / len(alarms) if alarms else np.nan,
+        "false_alarms_per_52_quiet_weeks": 52.0 * n_false / max(1, quiet_weeks),
+    }
+    return delays, stats
+
+
 def summarise(weekly: pd.DataFrame, change_weeks: list[int], variation, epsilon: float,
-              smoothing: int, reference_weeks: int, settle_weeks: int = 0) -> dict:
+              smoothing: int, reference_weeks: int, settle_weeks: int = 0,
+              detection_window: int = 8) -> dict:
     oracle_total = float(weekly["oracle"].sum())
     regret_total = float(weekly["regret"].sum())
     rec = recovery_times(weekly, change_weeks, epsilon, smoothing, reference_weeks, settle_weeks)
     taus = [r["tau"] for r in rec if not r["censored"]]
     fraud_green = float(weekly["hidden_green_fraud"].sum())
+    alarm_weeks = weekly.loc[weekly.get("alarm", pd.Series(0, index=weekly.index)) > 0, "week"].tolist()
+    delays, alarm_stats = detection_delays(alarm_weeks, change_weeks, len(weekly),
+                                           settle_weeks, detection_window)
+    found = [d["delay"] for d in delays if not d["censored"]]
     return {
+        "detection": delays,
+        "detection_delay_mean": float(np.mean(found)) if found else np.nan,
+        "detection_censored": int(sum(d["censored"] for d in delays)),
+        **alarm_stats,
+        "selection_bias_mean": float(np.nanmean(weekly["selection_bias"])) if weekly["selection_bias"].notna().any() else np.nan,
+        "selection_bias_ipw_mean": float(np.nanmean(weekly["selection_bias_ipw"])) if weekly["selection_bias_ipw"].notna().any() else np.nan,
+        "random_controls": int(weekly["n_random"].sum()),
         "weeks": int(len(weekly)),
         "dynamic_regret": regret_total,
         "regret_share_of_oracle": regret_total / oracle_total if oracle_total > 0 else np.nan,

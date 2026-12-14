@@ -151,6 +151,7 @@ class ProfileConfig:
 class AgentConfig:
     name: str = "random"
     params: dict = field(default_factory=dict)
+    label: str = ""                # variant name in the results path (ablations)
 
 
 @dataclass(frozen=True)
@@ -158,6 +159,7 @@ class EvaluationConfig:
     epsilon: float = 0.05          # recovery tolerance, in points of the oracle value (eq. 19b)
     smoothing: int = 4             # s, weeks averaged when testing recovery
     reference_weeks: int = 8       # L, weeks before a rupture that set the agent's own level
+    detection_window: int = 8      # weeks after a change within which an alarm counts as a detection
     coverage_window: int = 13
 
 
@@ -294,12 +296,20 @@ def apply_overrides(data: dict, overrides: Mapping[str, Any] | None) -> dict:
     out = copy.deepcopy(data)
     for dotted, value in (overrides or {}).items():
         parts = dotted.split(".")
-        if len(parts) != 2:
-            raise ConfigError(f"Override '{dotted}' must look like 'section.key'")
-        section, key = parts
-        out.setdefault(section, {})
         if isinstance(value, str):
             value = yaml.safe_load(value)
+        if len(parts) > 2 and parts[:2] == ["agent", "params"]:
+            # agent parameters are free-form: allow agent.params.a.b.c
+            node = out.setdefault("agent", {}).setdefault("params", {})
+            for part in parts[2:-1]:
+                node = node.setdefault(part, {})
+            node[parts[-1]] = value
+            continue
+        if len(parts) != 2:
+            raise ConfigError(f"Override '{dotted}' must look like 'section.key' "
+                              "(or agent.params.<path>)")
+        section, key = parts
+        out.setdefault(section, {})
         out[section][key] = value
     return out
 

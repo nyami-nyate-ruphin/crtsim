@@ -5,16 +5,24 @@ Adaptive and Auditable Customs Risk Targeting* (Nyami Nyate, University of
 Zambia). It follows *Spécification du simulateur v2.0*; equation numbers in
 the code refer to *Formulation du problème v2.4*.
 
-**Version 1.1 (v1):** DGDA routing rules and the four SYDONIA circuits
+**Version 2.0 (v2):** the proposal's learning agents — a contextual bandit
+(linear, Thompson sampling), DQN (Stable-Baselines3) and maskable PPO
+(sb3-contrib) — with resource prices (eq. 17) and the three adaptation
+mechanisms of the formulation: short memory (eq. 20), drift alarm (eq. 21),
+minimum random controls with an inverse-probability estimate (eqs. 22-23);
+detection delay and false alarms (eq. 24); results that arrive late (yellow
+and red at week end, blue after `pca_delay_weeks`) are handled without
+leaking the future. Results and choices are in `NOTES_v2.md`.
+
+**v1 (unchanged):** DGDA routing rules and the four SYDONIA circuits
 (green V, blue B = post-clearance audit, yellow J = documentary, red R =
 documentary + visit); three weekly capacities (documentary, visit, PCA) with
 mandatory reds served first; importers (regular, occasional, fugitive) and
 customs brokers with collusion; operator records kept by customs and a
 reserve for presumed fugitives; delayed results (yellow and red at week end,
 blue after `pca_delay_weeks`); weekly LP oracle; reference policies
-(reconstructed channel rule, XGBoost, random, informed floor). Learning
-agents and adaptation come in v2. No DGDA data is used. Differences from the
-specification are listed in `NOTES_v1.md`.
+(reconstructed channel rule, XGBoost, random, informed floor). No DGDA data
+is used. Differences from the specification are listed in `NOTES_v1.md`.
 
 ## Install (Windows, Anaconda)
 
@@ -35,12 +43,16 @@ editable mode, so `import crtsim` works from any script.
 pytest
 ```
 
-56 tests, about two minutes. They cover legal routing, capacities and the
+66 tests, about two minutes. They cover legal routing, capacities and the
 fugitive reserve, operator records, the label queue (blue results after
 exactly δ_B weeks, nothing revealed early), no recovery after release from
 fugitives, common random numbers in detection, the LP oracle against brute
-force, the relative recovery time, determinism, the Gymnasium wrapper, the dependency rules between
-layers, source tags, and sanity checks with known answers.
+force, the relative recovery time, determinism, the Gymnasium wrapper, the
+dependency rules between layers, source tags, sanity checks with known
+answers, and for v2: the inverse-probability estimate (unbiased over 2 000
+draws), the PSI (flat when stationary, high after a change), the dual
+prices, detection delays, the ablation switches, and that the learning
+agents only learn from results already revealed.
 
 ## Run
 
@@ -57,7 +69,18 @@ python scripts/run.py --experiment configs/experiments/exp01_v1_checks.yaml --wo
 python scripts/figures.py results/exp01_v1_checks
 ```
 
-`exp01_v1_checks` is 200 runs (5 scenarios × 4 agents × 10 seeds). Runs
+v2 experiments:
+
+```
+python scripts/run.py --experiment configs/experiments/exp02_v2_agents.yaml --workers 4
+python scripts/run.py --experiment configs/experiments/exp03_v2_ablation.yaml --workers 4
+python scripts/run.py --experiment configs/experiments/exp04_v2_prices.yaml --workers 4
+python scripts/figures.py results/exp02_v2_agents      # and the same for exp03, exp04
+```
+
+`exp02` is 350 runs (5 scenarios × 7 agents × 10 seeds, about 45 minutes on
+2 cores), `exp03` 320 runs (the bandit with each adaptation mechanism on or
+off, 4 scenarios), `exp04` 80 runs (with and without resource prices). Runs
 already on disk are skipped, so an interrupted sweep resumes where it
 stopped. Use `--overwrite` to recompute.
 
@@ -73,7 +96,9 @@ src/crtsim/
   profiles/     fixed profiles (v1-v3); clustering comes in v4
   env/          legal rules, capacities, operator registry, label queue,
                 CustomsEnv, Gymnasium wrapper, factory
-  agents/       random, informed (tests only), static, rule_tree, xgboost
+  agents/       random, informed (tests only), static, rule_tree, xgboost,
+                bandit, dqn, ppo; adaptation.py (prices, memory, alarm,
+                random controls) shared by the three learning agents
   evaluation/   weekly LP oracle, metrics, statistics
   audit/        decision log, eq. (26)
   experiments/  runner (one run) and sweep (grids)
@@ -90,7 +115,7 @@ what customs knows.
 ## What a run writes
 
 ```
-results/<experiment>/<scenario>/<agent>/cap=<doc>-<vis>-<pca>/seed=<seed>/
+results/<experiment>/<scenario>/<agent>[~<variant>]/cap=<doc>-<vis>-<pca>/seed=<seed>/
   config_resolved.yaml  full configuration after merging
   meta.json             config hash, code fingerprint, versions, date, duration
   sources.csv           every parameter with its source tag
