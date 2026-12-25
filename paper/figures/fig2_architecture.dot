@@ -1,0 +1,34 @@
+digraph crtsim {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.45, ranksep=0.7, bgcolor="white", pad=0.2, newrank=true, splines=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, color="#5b6b7a", penwidth=1.4, margin="0.18,0.1"];
+  edge  [fontname="Helvetica", fontsize=12, color="#5b6b7a", arrowsize=0.75, penwidth=1.1];
+
+  run [fillcolor="#f3f4f6", label=<<b>experiments</b><br/>one run = (config, seed)<br/><font point-size="11">YAML config · seeded streams</font>>];
+
+  world [fillcolor="#fdecea", color="#c9776d", label=<<b>world</b><br/><font point-size="11">(ground truth)</font><br/>declarations, HS groups<br/>importers, brokers<br/>fraud (exogenous, adversary v3)<br/>outcomes y, θ, ζ, R<br/><font point-size="11">common random numbers</font>>];
+
+  env [fillcolor="#e8f1fb", color="#6f97c9", label=<<b>env</b><br/><font point-size="11">(what customs sees)</font><br/>legal HS rules<br/>4 channels, 3 capacities<br/>operator histories<br/>delayed labels<br/>action mask>];
+
+  ag [fillcolor="#eaf6ec", color="#6fae7e", label=<<b>agents</b><br/><font point-size="11">(no access to world)</font><br/>random · rule tree · XGBoost<br/>bandit · DQN · PPO<br/>adaptation: memory,<br/>drift alarm, exploration>];
+
+  ev [fillcolor="#fff6e0", color="#c9a64a", label=<<b>evaluation</b>  <font point-size="11">(reads world)</font><br/>LP oracle · regret · detection delay · recovery<br/>release time · hidden green fraud · coverage<br/>decision log (audit)>];
+
+  res [shape=folder, fillcolor="#f3f4f6", label=<<b>results/</b><br/>config · meta · weekly.csv<br/>truth.npz · decisions.parquet>];
+  viz [fillcolor="#f3f4f6", label=<<b>viz</b><br/>figures from results/ only>];
+
+  {rank=same; world; env; ag}
+
+  run -> world [style=dashed, arrowhead=none];
+  run -> env   [style=dashed, arrowhead=none];
+  run -> ag    [style=dashed, arrowhead=none];
+
+  world -> env [label=" declarations\n results only\n if controlled "];
+  env -> ag    [label=" obs + mask\n revealed\n results "];
+  ag -> env    [label=" channel "];
+  env -> world [label=" control rates (v3) ", style=dashed, constraint=false];
+
+  world -> ev  [label="  truth  "];
+  env -> ev    [label="  decisions  "];
+  ag -> ev     [label="  alarms, policy  "];
+  ev -> res -> viz;
+}

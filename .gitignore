@@ -2,8 +2,10 @@ __pycache__/
 *.pyc
 *.egg-info/
 .pytest_cache/
-results/
-figures/
 *.tmp/
 .idea/
 .venv/
+# Run folders are large and can be regenerated; only the per-experiment summaries are kept.
+/results/**
+!/results/*/
+!/results/*/runs.csv

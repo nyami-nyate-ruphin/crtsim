@@ -1,0 +1,176 @@
+scenario,agent,metric,label,unit,mean,ci95_half_width,n_seeds
+S0,bandit,detection_rate,Hit rate of controls,%,6.065398112172346,1.2861994117469568,10
+S0,bandit,hidden_green_share_of_fraud,Fraud value left in green,%,14.63367485573255,1.6428068664635678,10
+S0,bandit,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,22.64365813185176,5.65084989204822,10
+S0,bandit,release_days_mean,Mean added release time,days,0.2204769230769231,0.002759300047024043,10
+S0,bandit,coverage_importers_mean,Importer coverage (13 wk),%,49.194022916483405,0.6900884788959499,10
+S0,dqn,detection_rate,Hit rate of controls,%,6.959213073229901,1.0542702648507392,10
+S0,dqn,hidden_green_share_of_fraud,Fraud value left in green,%,14.558634513211862,1.5600342871103472,10
+S0,dqn,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,19.51671553762387,5.736363735766669,10
+S0,dqn,release_days_mean,Mean added release time,days,0.20344807692307695,0.006161752297686163,10
+S0,dqn,coverage_importers_mean,Importer coverage (13 wk),%,43.2965429592378,1.1767554687451545,10
+S0,informed,detection_rate,Hit rate of controls,%,9.711551228900396,1.2952450685473833,10
+S0,informed,hidden_green_share_of_fraud,Fraud value left in green,%,10.997864408983045,1.4262521638183898,10
+S0,informed,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,60.60629856710799,4.511852853098357,10
+S0,informed,release_days_mean,Mean added release time,days,0.2400269230769232,5.276923076923123e-05,10
+S0,informed,coverage_importers_mean,Importer coverage (13 wk),%,49.29611361736415,0.9419602984806095,10
+S0,ppo,detection_rate,Hit rate of controls,%,3.7089169655891325,2.4269909412366784,10
+S0,ppo,hidden_green_share_of_fraud,Fraud value left in green,%,15.461652861394535,1.7347665764122573,10
+S0,ppo,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,4.096315793325877,1.932706412807342,10
+S0,ppo,release_days_mean,Mean added release time,days,0.127975,0.0130045378287497,10
+S0,ppo,coverage_importers_mean,Importer coverage (13 wk),%,25.720871407388465,1.8602574995502135,10
+S0,random,detection_rate,Hit rate of controls,%,1.9759774370047918,0.12350501054537195,10
+S0,random,hidden_green_share_of_fraud,Fraud value left in green,%,15.305839928783893,1.6911838233593117,10
+S0,random,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,7.12657793220138,1.8686226283737575,10
+S0,random,release_days_mean,Mean added release time,days,0.22839615384615386,0.0010141993872543858,10
+S0,random,coverage_importers_mean,Importer coverage (13 wk),%,44.26665035160374,0.2503315733943468,10
+S0,rule_tree,detection_rate,Hit rate of controls,%,13.661839618472456,3.0278978310754443,10
+S0,rule_tree,hidden_green_share_of_fraud,Fraud value left in green,%,15.547109728073826,1.7134931253348846,10
+S0,rule_tree,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,21.50488151619017,6.734311126101863,10
+S0,rule_tree,release_days_mean,Mean added release time,days,0.16102692307692307,0.019200633161592585,10
+S0,rule_tree,coverage_importers_mean,Importer coverage (13 wk),%,32.627560868925016,3.3854641850115907,10
+S0,xgboost,detection_rate,Hit rate of controls,%,8.395319046841708,1.2826933411242427,10
+S0,xgboost,hidden_green_share_of_fraud,Fraud value left in green,%,12.690095847286456,1.4929893699915888,10
+S0,xgboost,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,32.854859518541886,5.39629326285848,10
+S0,xgboost,release_days_mean,Mean added release time,days,0.20538076923076926,0.005905710402287528,10
+S0,xgboost,coverage_importers_mean,Importer coverage (13 wk),%,44.797065239219755,0.6792490506110771,10
+S1,bandit,detection_rate,Hit rate of controls,%,5.652794554154502,0.9306583713851356,10
+S1,bandit,hidden_green_share_of_fraud,Fraud value left in green,%,14.928211130404865,1.9305337881526394,10
+S1,bandit,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,20.359739704746925,5.492956182752862,10
+S1,bandit,release_days_mean,Mean added release time,days,0.21775384615384613,0.002039611304675907,10
+S1,bandit,coverage_importers_mean,Importer coverage (13 wk),%,48.37637651221213,0.9203530628806449,10
+S1,dqn,detection_rate,Hit rate of controls,%,6.296585926775267,0.7178872782942575,10
+S1,dqn,hidden_green_share_of_fraud,Fraud value left in green,%,15.192881555705302,1.97453882542518,10
+S1,dqn,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,18.114491141353323,5.249674567498735,10
+S1,dqn,release_days_mean,Mean added release time,days,0.20088750000000002,0.006960719223659144,10
+S1,dqn,coverage_importers_mean,Importer coverage (13 wk),%,42.959862887100336,1.6174507041931585,10
+S1,informed,detection_rate,Hit rate of controls,%,9.324981481032125,1.0814796198826726,10
+S1,informed,hidden_green_share_of_fraud,Fraud value left in green,%,11.22416130007047,1.4356354865821783,10
+S1,informed,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,61.18735893777709,3.340544331336325,10
+S1,informed,release_days_mean,Mean added release time,days,0.2400298076923078,5.244290123120953e-05,10
+S1,informed,coverage_importers_mean,Importer coverage (13 wk),%,49.54884721572976,0.9960168341213389,10
+S1,ppo,detection_rate,Hit rate of controls,%,2.8887583131103773,0.6562318511025714,10
+S1,ppo,hidden_green_share_of_fraud,Fraud value left in green,%,15.67320100280482,2.0734844869412346,10
+S1,ppo,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,3.533611562454906,1.2925667798380351,10
+S1,ppo,release_days_mean,Mean added release time,days,0.12752596153846155,0.012964659657558494,10
+S1,ppo,coverage_importers_mean,Importer coverage (13 wk),%,25.656419553488227,1.8429415513283387,10
+S1,random,detection_rate,Hit rate of controls,%,1.9660770971686794,0.1302476025307833,10
+S1,random,hidden_green_share_of_fraud,Fraud value left in green,%,15.48442246960153,2.0289976095287856,10
+S1,random,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,6.994445561303789,1.7380355959197602,10
+S1,random,release_days_mean,Mean added release time,days,0.22839615384615386,0.0010141993872543858,10
+S1,random,coverage_importers_mean,Importer coverage (13 wk),%,44.26665035160374,0.2503315733943468,10
+S1,rule_tree,detection_rate,Hit rate of controls,%,9.109239458734441,2.094033636193856,10
+S1,rule_tree,hidden_green_share_of_fraud,Fraud value left in green,%,15.74192542409082,2.063628345198177,10
+S1,rule_tree,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,15.452167171092483,4.856718395944219,10
+S1,rule_tree,release_days_mean,Mean added release time,days,0.1610951923076923,0.019205616890709227,10
+S1,rule_tree,coverage_importers_mean,Importer coverage (13 wk),%,32.63905868529031,3.394699563866183,10
+S1,xgboost,detection_rate,Hit rate of controls,%,6.783110051381229,0.9508985220866798,10
+S1,xgboost,hidden_green_share_of_fraud,Fraud value left in green,%,13.4750157041622,1.7264509508088624,10
+S1,xgboost,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,29.09439424333778,3.8145190990095164,10
+S1,xgboost,release_days_mean,Mean added release time,days,0.20158173076923078,0.005617360411463276,10
+S1,xgboost,coverage_importers_mean,Importer coverage (13 wk),%,44.442162654688254,0.5792580670301511,10
+S2,bandit,detection_rate,Hit rate of controls,%,4.856158147757389,0.6871340903929799,10
+S2,bandit,hidden_green_share_of_fraud,Fraud value left in green,%,15.749794189066899,2.561719365473947,10
+S2,bandit,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,20.171572574552876,4.76184847888325,10
+S2,bandit,release_days_mean,Mean added release time,days,0.21647596153846158,0.0028894393722253323,10
+S2,bandit,coverage_importers_mean,Importer coverage (13 wk),%,49.07223375030672,0.7066102790587468,10
+S2,dqn,detection_rate,Hit rate of controls,%,5.0525545837771615,0.7999335260209053,10
+S2,dqn,hidden_green_share_of_fraud,Fraud value left in green,%,15.77779243505979,2.6037170773151153,10
+S2,dqn,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,14.408293226565547,3.1767030040558555,10
+S2,dqn,release_days_mean,Mean added release time,days,0.18922980769230768,0.008303771864105162,10
+S2,dqn,coverage_importers_mean,Importer coverage (13 wk),%,41.69864109012034,1.4393923459129372,10
+S2,informed,detection_rate,Hit rate of controls,%,9.012237940584678,1.1342728492905945,10
+S2,informed,hidden_green_share_of_fraud,Fraud value left in green,%,11.541982480520945,2.110679493235442,10
+S2,informed,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,62.162923916477595,3.7526267407779663,10
+S2,informed,release_days_mean,Mean added release time,days,0.24002403846153855,5.369224799791025e-05,10
+S2,informed,coverage_importers_mean,Importer coverage (13 wk),%,49.77877270357035,0.7080627567762465,10
+S2,ppo,detection_rate,Hit rate of controls,%,2.634902517705692,1.1940210226883647,10
+S2,ppo,hidden_green_share_of_fraud,Fraud value left in green,%,16.269251672151672,2.7155607246903792,10
+S2,ppo,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,3.9598645810063218,1.0225528556605894,10
+S2,ppo,release_days_mean,Mean added release time,days,0.12716538461538462,0.013183000930860308,10
+S2,ppo,coverage_importers_mean,Importer coverage (13 wk),%,25.611218032473552,1.9048713931667718,10
+S2,random,detection_rate,Hit rate of controls,%,1.9456253152783112,0.12620696753973673,10
+S2,random,hidden_green_share_of_fraud,Fraud value left in green,%,16.098652710375074,2.664147852073143,10
+S2,random,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,6.594115892285764,1.5286337934324137,10
+S2,random,release_days_mean,Mean added release time,days,0.22839615384615386,0.0010141993872543858,10
+S2,random,coverage_importers_mean,Importer coverage (13 wk),%,44.26665035160374,0.2503315733943468,10
+S2,rule_tree,detection_rate,Hit rate of controls,%,5.597055664780196,2.4441376241127246,10
+S2,rule_tree,hidden_green_share_of_fraud,Fraud value left in green,%,16.329146899065435,2.6966696415413773,10
+S2,rule_tree,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,10.5650722563682,2.8426938099732726,10
+S2,rule_tree,release_days_mean,Mean added release time,days,0.16122403846153843,0.019199142198647115,10
+S2,rule_tree,coverage_importers_mean,Importer coverage (13 wk),%,32.671378300651426,3.4153138864038963,10
+S2,xgboost,detection_rate,Hit rate of controls,%,6.0336414866253865,1.1491657741742776,10
+S2,xgboost,hidden_green_share_of_fraud,Fraud value left in green,%,14.578887743178276,2.3551505163982682,10
+S2,xgboost,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,31.94338700808722,4.975407100459281,10
+S2,xgboost,release_days_mean,Mean added release time,days,0.20670096153846154,0.0057863431471526965,10
+S2,xgboost,coverage_importers_mean,Importer coverage (13 wk),%,44.499311662829676,0.9424104070489414,10
+S3,bandit,detection_rate,Hit rate of controls,%,5.1422413616164695,0.7984330294410167,10
+S3,bandit,hidden_green_share_of_fraud,Fraud value left in green,%,15.170739038217405,2.110604538605347,10
+S3,bandit,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,17.955063927597358,4.528428945512345,10
+S3,bandit,release_days_mean,Mean added release time,days,0.21738749999999998,0.002036276413130249,10
+S3,bandit,coverage_importers_mean,Importer coverage (13 wk),%,48.996740558387714,0.5630700783352718,10
+S3,dqn,detection_rate,Hit rate of controls,%,5.80751978743387,1.2982198654418113,10
+S3,dqn,hidden_green_share_of_fraud,Fraud value left in green,%,15.393995385641578,2.2043784917457874,10
+S3,dqn,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,14.87588617094064,4.604889844434958,10
+S3,dqn,release_days_mean,Mean added release time,days,0.19070865384615382,0.01004787151633177,10
+S3,dqn,coverage_importers_mean,Importer coverage (13 wk),%,42.23700571586075,1.9697678221705188,10
+S3,informed,detection_rate,Hit rate of controls,%,8.875544829503221,1.0434953503845328,10
+S3,informed,hidden_green_share_of_fraud,Fraud value left in green,%,11.538249792931785,1.6397436950746886,10
+S3,informed,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,61.7886490059257,3.85856575539421,10
+S3,informed,release_days_mean,Mean added release time,days,0.2400298076923078,5.244290123120953e-05,10
+S3,informed,coverage_importers_mean,Importer coverage (13 wk),%,49.845192047610595,0.9859066417543951,10
+S3,ppo,detection_rate,Hit rate of controls,%,2.5914003123945593,0.4991488846488761,10
+S3,ppo,hidden_green_share_of_fraud,Fraud value left in green,%,15.847946133812576,2.2485349928835503,10
+S3,ppo,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,3.393487837459408,1.0741581382225662,10
+S3,ppo,release_days_mean,Mean added release time,days,0.12736634615384618,0.013017418453245003,10
+S3,ppo,coverage_importers_mean,Importer coverage (13 wk),%,25.615225376707127,1.8487711215636253,10
+S3,random,detection_rate,Hit rate of controls,%,1.9675628027959018,0.12219104735410424,10
+S3,random,hidden_green_share_of_fraud,Fraud value left in green,%,15.663726128780178,2.198175777649166,10
+S3,random,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,6.7837290190097095,1.6225209696885965,10
+S3,random,release_days_mean,Mean added release time,days,0.22839615384615386,0.0010141993872543858,10
+S3,random,coverage_importers_mean,Importer coverage (13 wk),%,44.26665035160374,0.2503315733943468,10
+S3,rule_tree,detection_rate,Hit rate of controls,%,8.016943877789224,2.3193706910576575,10
+S3,rule_tree,hidden_green_share_of_fraud,Fraud value left in green,%,15.919146056117217,2.241522004740567,10
+S3,rule_tree,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,14.05321944818948,4.266180173697225,10
+S3,rule_tree,release_days_mean,Mean added release time,days,0.16112692307692308,0.019210200523194814,10
+S3,rule_tree,coverage_importers_mean,Importer coverage (13 wk),%,32.64653615746644,3.4006870837799466,10
+S3,xgboost,detection_rate,Hit rate of controls,%,6.581033345816744,1.0603496242678923,10
+S3,xgboost,hidden_green_share_of_fraud,Fraud value left in green,%,13.78757143865945,1.8405590330210424,10
+S3,xgboost,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,27.387202142852157,5.49189041900464,10
+S3,xgboost,release_days_mean,Mean added release time,days,0.20369134615384615,0.006157700153331323,10
+S3,xgboost,coverage_importers_mean,Importer coverage (13 wk),%,44.65015782446672,0.912348305045469,10
+S4,bandit,detection_rate,Hit rate of controls,%,5.234682970619562,0.6929253435108509,10
+S4,bandit,hidden_green_share_of_fraud,Fraud value left in green,%,15.215893814422447,2.152762762988598,10
+S4,bandit,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,20.98107815821973,4.503680526245741,10
+S4,bandit,release_days_mean,Mean added release time,days,0.21794038461538462,0.002508689495378192,10
+S4,bandit,coverage_importers_mean,Importer coverage (13 wk),%,49.08005806650469,0.8902808360155798,10
+S4,dqn,detection_rate,Hit rate of controls,%,5.75515778933843,0.8959032384788401,10
+S4,dqn,hidden_green_share_of_fraud,Fraud value left in green,%,15.352400511757171,2.2158916348235738,10
+S4,dqn,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,16.069779131990785,4.52080021903113,10
+S4,dqn,release_days_mean,Mean added release time,days,0.1893951923076923,0.0127344779860588,10
+S4,dqn,coverage_importers_mean,Importer coverage (13 wk),%,41.38674538824415,2.2992472367663637,10
+S4,informed,detection_rate,Hit rate of controls,%,9.273377760987374,1.026028337291512,10
+S4,informed,hidden_green_share_of_fraud,Fraud value left in green,%,11.142179021608438,1.4664056188637238,10
+S4,informed,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,59.817462970689405,4.417962950153634,10
+S4,informed,release_days_mean,Mean added release time,days,0.2400298076923078,5.244290123120953e-05,10
+S4,informed,coverage_importers_mean,Importer coverage (13 wk),%,49.6659552588611,0.9843547157915584,10
+S4,ppo,detection_rate,Hit rate of controls,%,2.9023726005893713,1.0447901600162526,10
+S4,ppo,hidden_green_share_of_fraud,Fraud value left in green,%,15.913908909026272,2.2223965810649355,10
+S4,ppo,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,3.482361970598513,1.1688127849794934,10
+S4,ppo,release_days_mean,Mean added release time,days,0.12770192307692307,0.013092274457232813,10
+S4,ppo,coverage_importers_mean,Importer coverage (13 wk),%,25.66642055600559,1.8823875905776817,10
+S4,random,detection_rate,Hit rate of controls,%,1.9894480768196083,0.1202582203465762,10
+S4,random,hidden_green_share_of_fraud,Fraud value left in green,%,15.764849267788014,2.1735163554870285,10
+S4,random,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,6.342112376963844,1.8134179509096562,10
+S4,random,release_days_mean,Mean added release time,days,0.22839615384615386,0.0010141993872543858,10
+S4,random,coverage_importers_mean,Importer coverage (13 wk),%,44.26665035160374,0.2503315733943468,10
+S4,rule_tree,detection_rate,Hit rate of controls,%,9.070251176309267,2.1219429801135408,10
+S4,rule_tree,hidden_green_share_of_fraud,Fraud value left in green,%,15.986824389194826,2.2141059578146955,10
+S4,rule_tree,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,15.22795967435361,4.47577810562226,10
+S4,rule_tree,release_days_mean,Mean added release time,days,0.16109903846153845,0.01919825995036516,10
+S4,rule_tree,coverage_importers_mean,Importer coverage (13 wk),%,32.643236452560146,3.3947156992714294,10
+S4,xgboost,detection_rate,Hit rate of controls,%,6.924650616936025,0.8842066106034353,10
+S4,xgboost,hidden_green_share_of_fraud,Fraud value left in green,%,13.82147254660392,1.9745054732653726,10
+S4,xgboost,fugitive_fraud_share_recovered,Fugitive fraud recovered,%,30.104918658478464,6.553481140987984,10
+S4,xgboost,release_days_mean,Mean added release time,days,0.20528557692307695,0.006021445643413862,10
+S4,xgboost,coverage_importers_mean,Importer coverage (13 wk),%,44.66396116222773,1.159389591036452,10

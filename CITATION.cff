@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use crtsim, please cite it as below."
+title: "crtsim: a non-stationary customs risk targeting simulator"
+version: 2.1.1
+date-released: 2026-12-25
+license: MIT
+authors:
+  - family-names: "Nyami Nyate"
+    affiliation: "Department of Computer Science, University of Zambia"
+keywords:
+  - customs risk management
+  - constrained Markov decision process
+  - contextual bandit
+  - simulation
+  - non-stationarity
+abstract: >-
+  crtsim simulates the targeting of import declarations by a customs office:
+  four control channels, legal routing by tariff code, three weekly
+  capacities, importer and broker records, and inspection results that arrive
+  late and only for inspected declarations. Fraud shifts over time. Because the
+  simulator knows all fraud, it computes the best feasible targeting of each
+  week by linear programming and measures the regret of any policy against it.

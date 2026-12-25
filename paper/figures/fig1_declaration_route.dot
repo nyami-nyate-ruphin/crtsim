@@ -1,0 +1,28 @@
+digraph route {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.35, ranksep=0.55, bgcolor="white", pad=0.15];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#5b6b7a", fillcolor="#f3f4f6", penwidth=1.2, margin="0.15,0.08"];
+  edge  [fontname="Helvetica", fontsize=10.5, color="#5b6b7a", arrowsize=0.7];
+
+  decl  [label=<<b>Import declaration</b><br/>(IM4, lodged by a<br/>licensed customs broker)>];
+  rules [label=<<b>HS-code rules</b><br/>(SYDONIA)>, fillcolor="#fdecea", color="#c9776d"];
+  fug   [label=<<b>Presumed fugitive?</b><br/>(importer history)>, fillcolor="#fff6e0", color="#c9a64a"];
+  agent [label=<<b>Targeting policy</b><br/>(recommends a channel<br/>within capacity)>, fillcolor="#eaf6ec", color="#6fae7e"];
+
+  V [label=<<b>Green (V)</b><br/>release, no control>, fillcolor="#e9f5e9"];
+  B [label=<<b>Blue (B)</b><br/>release, post-clearance<br/>audit within 3 years>, fillcolor="#e8f1fb", color="#6f97c9"];
+  J [label=<<b>Yellow (J)</b><br/>documentary check>, fillcolor="#fff6d6", color="#c9a64a"];
+  R [label=<<b>Red (R)</b><br/>documents + physical<br/>examination>, fillcolor="#fdecea", color="#c9776d"];
+
+  out1 [shape=plaintext, style="", label=<result after δ<sub>B</sub> weeks>];
+  out2 [shape=plaintext, style="", label=<result at week end<br/>(inspection certificate)>];
+
+  decl -> rules;
+  rules -> R    [label="mandatory red"];
+  rules -> fug  [label="mandatory green"];
+  rules -> agent[label="discretionary"];
+  fug -> agent  [label=<yes: any channel<br/>no: V or B only>];
+  agent -> V; agent -> B; agent -> J; agent -> R;
+  B -> out1 [style=dashed, arrowhead=none];
+  J -> out2 [style=dashed, arrowhead=none];
+  R -> out2 [style=dashed, arrowhead=none];
+}
