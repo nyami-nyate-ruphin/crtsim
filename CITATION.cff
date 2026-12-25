@@ -1,12 +1,14 @@
 cff-version: 1.2.0
 message: "If you use crtsim, please cite it as below."
 title: "crtsim: a non-stationary customs risk targeting simulator"
-version: 2.1.1
+version: 2.1.2
 date-released: 2026-12-25
 license: MIT
 authors:
   - family-names: "Nyami Nyate"
     affiliation: "Department of Computer Science, University of Zambia"
+    orcid: "https://orcid.org/0009-0001-9756-6224"
+repository-code: "https://github.com/nyami-nyate-ruphin/crtsim"
 keywords:
   - customs risk management
   - constrained Markov decision process
