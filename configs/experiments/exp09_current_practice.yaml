@@ -1,0 +1,9 @@
+# v2.2: current channel rule (reconstructed) and random selection, first 30 replication seeds.
+experiment: exp09_current_practice
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [rule_tree, random]
+seeds: {start: 300, count: 30}
+set:
+  logging.level: none
