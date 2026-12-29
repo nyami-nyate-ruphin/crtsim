@@ -57,3 +57,13 @@ XGBoost-dual also had more information than the bandit (all attributes, and the 
 **Part A** is kept: it says whether the published v2.1 contrast replicates, whatever its cause.
 
 **Part C** uses the primary comparison.
+
+## Amendment A2: what the prices are worth (29 December 2026)
+
+**What was known.** The regret results of parts E and A had been opened: equal memory makes the two policies equivalent in four scenarios of five, and the S2 difference of v2.1 did not replicate. Nothing had been run without prices, or with XGBoost's own thresholds, on these seeds.
+
+**Why.** If the estimator matters little, the question becomes what the allocation rule is worth. The only evidence was exploratory (v2, ten seeds, bandit and DQN). H2 of v2.1 compared dual prices with thresholds for XGBoost, but with a price smoothing that had not been tuned.
+
+**Runs.** S0 and S2, seeds 300 to 329. The two policies of part E with every price held at zero (exp13); XGBoost with quantile thresholds (exp14).
+
+**Tests on regret.** (P) with prices minus without, bandit and XGBoost, Holm over the four tests. (T) XGBoost without memory: dual prices (smoothing 1.0, exp12) minus thresholds, Holm over the two scenarios. Difference between the two price effects: described, not tested.
