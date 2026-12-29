@@ -1,0 +1,8 @@
+# xgboost_dual_memory without memory or alarm (v2.2): isolates the effect of forgetting.
+agent:
+  name: xgboost_memory
+  label: dual_nomemory
+  params: {min_labels: 100, n_estimators: 100, max_depth: 4, learning_rate: 0.1,
+           allocation: dual, features: all, rule_results: true,
+           adaptation: {memory: false, alarm: false, exploration: false,
+                        price_smoothing: 1.0}}

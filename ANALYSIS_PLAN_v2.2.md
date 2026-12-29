@@ -36,3 +36,24 @@ Adding seeds to the first sample and testing again would inflate the error rate,
 ## Rules
 
 No run is excluded. All settings are reported, whatever the sign. DQN and PPO are not rerun.
+
+## Amendment A1: equal memory (29 December 2026)
+
+**What was known.** The replication runs (exp08) had started, but no result had been opened. The change comes from reading the code, not from a result.
+
+**Flaw found in v2.1.** The v2.1 comparison was presented as equal in allocation rule, information and inspection budget. It was not equal in two respects that the plan and the article did not state.
+
+1. *Memory.* The bandit forgets (gamma = 0.97 a week, 0.80 for four weeks after an alarm). XGBoost-dual gives every past result the same weight. The only difference found in v2.1 is in S2, where fraud moves most often, and that is where forgetting should pay. The S2 result can therefore not be attributed to the bandit.
+2. *Price smoothing.* The bandit's was tuned (1.0). XGBoost-dual kept the default (0.5).
+
+XGBoost-dual also had more information than the bandit (all attributes, and the results of mandatory reds), as stated in H3.
+
+**Change.** XGBoost-dual receives the bandit's memory and alarm: the same weekly decay, applied as sample weights (`scripts/memory_agents.py`; with memory off it reproduces the v2.1 agent exactly). Its price smoothing was tuned on the tuning seeds and scenarios of v2.1 (`tuning/tuning_smoothing_v2.2.csv`): 50.1% regret with 1.0, 52.4% with 0.5; 1.0 is kept. The outcome of this tuning favours XGBoost and was seen before this amendment.
+
+**Primary comparison (E).** Bandit against XGBoost-dual with memory, seeds 300 to 369, S0 to S4: same tests, margin and conclusions as part A. The gaps before a change and at the peak are tested on this pair instead of the pair of part A.
+
+**Effect of memory (M).** Both policies without memory or alarm, S0 and S2, same seeds. Tests: memory in the bandit, memory in XGBoost, bandit against XGBoost without memory; Holm over the two scenarios within each.
+
+**Part A** is kept: it says whether the published v2.1 contrast replicates, whatever its cause.
+
+**Part C** uses the primary comparison.

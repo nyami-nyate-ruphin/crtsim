@@ -1,9 +1,9 @@
-"""One-at-a-time sensitivity of the bandit - XGBoost-dual contrast in S2 (ANALYSIS_PLAN_v2.2.md, part C).
+"""One-at-a-time sensitivity of the equal-memory contrast in S2 (ANALYSIS_PLAN_v2.2.md, part C).
 
     python scripts/run_sensitivity.py --workers 2
 
 Each setting is stored as its own experiment, results/exp10_sensitivity/<setting>/...
-Policy settings are those of v2.1; they are not tuned again for any value.
+Policy settings are not tuned again for any value.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import memory_agents  # noqa: F401  (registers xgboost_memory)
 from crtsim.experiments.runner import run
 from crtsim.experiments.sweep import build_config
 
@@ -61,7 +62,7 @@ def main() -> None:
     ap.add_argument("--results-dir", default="results")
     a = ap.parse_args()
     jobs = [(s, ag, k, a.results_dir) for k in range(a.start, a.start + a.count)
-            for s in SETTINGS for ag in ("bandit_fair", "xgboost_dual")]
+            for s in SETTINGS for ag in ("bandit_fair", "xgboost_dual_memory")]
     with ProcessPoolExecutor(a.workers) as pool:
         for i, _ in enumerate(pool.map(one, jobs), 1):
             if i % 20 == 0 or i == len(jobs):

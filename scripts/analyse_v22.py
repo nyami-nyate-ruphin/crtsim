@@ -2,6 +2,8 @@
 
     python scripts/analyse_v22.py results [--out figures/v22]
 
+E  equal memory (primary, amendment A1): bandit against XGBoost-dual with the same memory
+M  effect of memory within each policy, S0 and S2
 A  replication of H1 on seeds 300-369, alone (n = 70), same tests as v2.1
 A' gaps around a change on the same seeds: level before the change, peak after it
 B  bandit against the current channel rule, seeds 300-329; levels of every policy
@@ -23,6 +25,8 @@ import analyse_v21 as v21
 
 S = ["S0", "S1", "S2", "S3", "S4"]
 BANDIT, XGB = "bandit~fair", "xgboost~dual"
+XGBM = "xgboost_memory~dual_memory"
+B0, X0 = "bandit~fair_nomemory", "xgboost_memory~dual_nomemory"
 
 
 def load(exp_dir: Path) -> pd.DataFrame:
@@ -49,9 +53,9 @@ def interval(x: pd.Series) -> tuple[float, float, float]:
     return x.mean(), x.mean() - h, x.mean() + h
 
 
-def diff(d: pd.DataFrame, metric: str = "regret") -> pd.Series:
+def diff(d: pd.DataFrame, metric: str = "regret", b: str = XGB) -> pd.Series:
     w = d.pivot(index="seed", columns="agent", values=metric)
-    return (w[BANDIT] - w[XGB]).dropna()
+    return (w[BANDIT] - w[b]).dropna()
 
 
 def main() -> None:
@@ -63,13 +67,19 @@ def main() -> None:
     pd.set_option("display.width", 220)
 
     rep = load(a.results / "exp08_replication")
+    mem = pd.concat([rep, load(a.results / "exp11_equal_memory"), load(a.results / "exp12_no_memory")],
+                    ignore_index=True)
+    E = v21.paired(mem, BANDIT, XGBM, "regret", S, "E", tost=True)
+    Eref = v21.paired(mem, BANDIT, XGBM, "reference_gap", S[1:], "E-before")
+    Epeak = v21.paired(mem, BANDIT, XGBM, "peak_gap", S[1:], "E-peak")
+    M = pd.concat([v21.paired(mem, BANDIT, B0, "regret", ["S0", "S2"], "M-bandit"),
+                   v21.paired(mem, XGBM, X0, "regret", ["S0", "S2"], "M-xgboost"),
+                   v21.paired(mem, B0, X0, "regret", ["S0", "S2"], "M-none")], ignore_index=True)
     A = v21.paired(rep, BANDIT, XGB, "regret", S, "A", tost=True)
-    ref = v21.paired(rep, BANDIT, XGB, "reference_gap", S[1:], "A-before")
-    peak = v21.paired(rep, BANDIT, XGB, "peak_gap", S[1:], "A-peak")
     practice = load(a.results / "exp09_current_practice")
-    both = pd.concat([rep[rep.seed < 330], practice], ignore_index=True)
+    both = pd.concat([mem[mem.seed < 330], practice], ignore_index=True)
     B = v21.paired(both, BANDIT, "rule_tree", "regret", S, "B")
-    tests = pd.concat([A, ref, peak, B], ignore_index=True)
+    tests = pd.concat([E, Eref, Epeak, M, A, B], ignore_index=True)
     tests.to_csv(a.out / "tests_v22.csv", index=False)
     cols = ["family", "scenario", "n", "diff", "ci95_low", "ci95_high", "p", "p_holm", "p_tost_holm",
             "p_tost_3_holm", "p_tost_10_holm", "conclusion", "mde_80"]
@@ -77,10 +87,10 @@ def main() -> None:
 
     rows = []
     for sc in S[1:]:
-        if rep[rep.scenario == sc].empty:
+        if mem[mem.scenario == sc].empty:
             continue
-        g = rep[rep.scenario == sc].groupby("agent")[["censored", "ruptures"]].sum()
-        rows.append({"scenario": sc, **{f"{k} not recovered": f"{g.censored[k]}/{g.ruptures[k]}" for k in (BANDIT, XGB)}})
+        g = mem[mem.scenario == sc].groupby("agent")[["censored", "ruptures"]].sum()
+        rows.append({"scenario": sc, **{f"{k} not recovered": f"{g.censored[k]}/{g.ruptures[k]}" for k in (BANDIT, XGBM)}})
     pd.DataFrame(rows).to_csv(a.out / "recovery_v22.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
@@ -116,10 +126,10 @@ def main() -> None:
             d = load(root / setting)
             if d.empty:
                 continue
-            m, lo, hi = interval(diff(d))
+            m, lo, hi = interval(diff(d, b=XGBM))
             lev = d.groupby("agent").regret.mean()
             rows.append({"setting": setting, "n": d.seed.nunique(), "diff": m, "ci95_low": lo, "ci95_high": hi,
-                         "regret_bandit": lev[BANDIT], "regret_xgb_dual": lev[XGB]})
+                         "regret_bandit": lev[BANDIT], "regret_xgb_memory": lev[XGBM]})
         sens = pd.DataFrame(rows)
         sens.to_csv(a.out / "sensitivity_v22.csv", index=False)
         print(sens.round(2).to_string(index=False))

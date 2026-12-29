@@ -1,0 +1,9 @@
+# XGBoost-dual with the bandit's memory and alarm (v2.2, equal-memory comparison).
+# The class is in scripts/memory_agents.py. Same tree settings as xgboost_dual.
+agent:
+  name: xgboost_memory
+  label: dual_memory
+  params: {min_labels: 100, n_estimators: 100, max_depth: 4, learning_rate: 0.1,
+           allocation: dual, features: all, rule_results: true,
+           adaptation: {memory: true, alarm: true, exploration: false,
+                        price_smoothing: 1.0}}   # scripts/tune_smoothing.py

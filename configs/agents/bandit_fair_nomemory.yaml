@@ -1,0 +1,10 @@
+# bandit_fair without memory or alarm (v2.2, equal-memory comparison).
+agent:
+  name: bandit
+  label: fair_nomemory
+  params:
+    alpha: 0.02
+    target: irregular
+    sampling: thompson
+    adaptation: {memory: false, alarm: false, exploration: false,
+                 price_rule: dual, price_smoothing: 1.0}

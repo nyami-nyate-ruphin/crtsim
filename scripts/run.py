@@ -22,6 +22,9 @@ sys.path.insert(0, str(ROOT / "src"))   # works even without `pip install -e .`
 
 from crtsim.experiments import build_config, run, run_experiment  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import memory_agents  # noqa: E402,F401  (registers xgboost_memory, v2.2)
+
 
 def parse_set(items: list[str]) -> dict:
     out = {}
