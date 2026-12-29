@@ -4,6 +4,8 @@
 
 E  equal memory (primary, amendment A1): bandit against XGBoost-dual with the same memory
 M  effect of memory within each policy, S0 and S2
+P  value of the prices, T  prices against thresholds (amendment A2)
+B2 learning policies against the simulated selectivity followed as it is (amendment A3)
 A  replication of H1 on seeds 300-369, alone (n = 70), same tests as v2.1
 A' gaps around a change on the same seeds: level before the change, peak after it
 B  bandit against the current channel rule, seeds 300-329; levels of every policy
@@ -29,7 +31,15 @@ XGBM = "xgboost_memory~dual_memory"
 B0, X0 = "bandit~fair_nomemory", "xgboost_memory~dual_nomemory"
 
 
+ALL_RUNS = Path(__file__).resolve().parents[1] / "figures/v22/all_runs.csv"
+
+
 def load(exp_dir: Path) -> pd.DataFrame:
+    """One row per run, from the run folders or, without them, from all_runs.csv."""
+    if not any(exp_dir.glob("*/*/cap=*/seed=*/summary.json")) and ALL_RUNS.exists():
+        name = "/".join(exp_dir.parts[-2:] if exp_dir.parent.name == "exp10_sensitivity" else exp_dir.parts[-1:])
+        d = pd.read_csv(ALL_RUNS)
+        return d[d.experiment == name].drop(columns="experiment").reset_index(drop=True)
     rows = []
     for path in exp_dir.glob("*/*/cap=*/seed=*/summary.json"):
         s = json.loads(path.read_text(encoding="utf-8"))
@@ -79,7 +89,20 @@ def main() -> None:
     practice = load(a.results / "exp09_current_practice")
     both = pd.concat([mem[mem.seed < 330], practice], ignore_index=True)
     B = v21.paired(both, BANDIT, "rule_tree", "regret", S, "B")
-    tests = pd.concat([E, Eref, Epeak, M, A, B], ignore_index=True)
+    follow = load(a.results / "exp15_follow_channel")
+    both = pd.concat([both, follow, load(a.results / "exp14_thresholds")], ignore_index=True)
+    B2 = pd.concat([v21.paired(both, x, "follow_channel", "regret", S, f) for x, f in
+                    ((BANDIT, "B2-bandit"), (XGBM, "B2-xgboost"))], ignore_index=True)
+    noprice = load(a.results / "exp13_no_prices")
+    noprice["agent"] = noprice.agent.map({"bandit~price_smoothing=0.0": BANDIT + "/no_prices",
+                                          "xgboost_memory~price_smoothing=0.0": XGBM + "/no_prices"})
+    pr = pd.concat([mem[mem.seed < 330], noprice], ignore_index=True)
+    P = pd.concat([v21.paired(pr, x, x + "/no_prices", "regret", ["S0", "S2"], "P") for x in (BANDIT, XGBM)],
+                  ignore_index=True)
+    P["p_holm"] = v21.holm(P.p)                        # one family of four tests
+    T = v21.paired(both, X0, "xgboost", "regret", ["S0", "S2"], "T")
+    print(pr[pr.scenario.isin(["S0", "S2"])].groupby(["scenario", "agent"]).regret.mean().round(1).to_string())
+    tests = pd.concat([E, Eref, Epeak, M, P, T, A, B, B2], ignore_index=True)
     tests.to_csv(a.out / "tests_v22.csv", index=False)
     cols = ["family", "scenario", "n", "diff", "ci95_low", "ci95_high", "p", "p_holm", "p_tost_holm",
             "p_tost_3_holm", "p_tost_10_holm", "conclusion", "mde_80"]
@@ -120,19 +143,19 @@ def main() -> None:
     print(pooled.round(2).to_string(index=False))
 
     root = a.results / "exp10_sensitivity"
-    if root.exists():
-        rows = []
-        for setting in sorted(p.name for p in root.iterdir() if p.is_dir()):
-            d = load(root / setting)
-            if d.empty:
-                continue
-            m, lo, hi = interval(diff(d, b=XGBM))
-            lev = d.groupby("agent").regret.mean()
-            rows.append({"setting": setting, "n": d.seed.nunique(), "diff": m, "ci95_low": lo, "ci95_high": hi,
-                         "regret_bandit": lev[BANDIT], "regret_xgb_memory": lev[XGBM]})
-        sens = pd.DataFrame(rows)
-        sens.to_csv(a.out / "sensitivity_v22.csv", index=False)
-        print(sens.round(2).to_string(index=False))
+    from run_sensitivity import SETTINGS
+    rows = []
+    for setting in SETTINGS:
+        d = load(root / setting)
+        if d.empty:
+            continue
+        m, lo, hi = interval(diff(d, b=XGBM))
+        lev = d.groupby("agent").regret.mean()
+        rows.append({"setting": setting, "n": d.seed.nunique(), "diff": m, "ci95_low": lo, "ci95_high": hi,
+                     "regret_bandit": lev[BANDIT], "regret_xgb_memory": lev[XGBM]})
+    sens = pd.DataFrame(rows)
+    sens.to_csv(a.out / "sensitivity_v22.csv", index=False)
+    print(sens.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

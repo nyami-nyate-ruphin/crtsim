@@ -60,7 +60,7 @@ pytest
 71 tests, a few minutes. They cover legal routing, capacities, party records,
 the delay of audit results, the absence of any result before its reveal date,
 common random numbers, the oracle against exhaustive enumeration, determinism,
-the unbiasedness of the random-control estimate and the dependency rules
+the random-control estimate and the dependency rules
 between layers.
 
 ## Reproduce the article
@@ -75,7 +75,22 @@ python paper/figures/make_figure_data.py results
 python paper/figures/plot_figures.py
 ```
 
-The 1,296 runs take about two and a half hours on two cores. Runs are
+The commands above are Study 1 (v2.1): 1,296 runs, about two and a half hours on
+two cores. Study 2 (v2.2) is the main study of the article: 2,480 runs, about five hours.
+
+```
+for e in exp08_replication exp09_current_practice exp11_equal_memory exp12_no_memory \
+         exp13_no_prices exp14_thresholds exp15_follow_channel; do
+  python scripts/run.py --experiment configs/experiments/$e.yaml --workers 2
+done
+python scripts/run_sensitivity.py --workers 2
+python scripts/reference_levels.py --start 300 --count 70 --workers 2
+python scripts/analyse_v22.py results
+python paper/figures/plot_figures_v22.py
+```
+
+Without the run folders, `analyse_v22.py` reads `figures/v22/all_runs.csv` (one
+row per run) and gives the same tables. Runs are
 deterministic: the same configuration, seed and code give the same results.
 All runs reported in the article carry the code fingerprint `0a9436c24eef`,
 which `meta.json` records for each run. The package version string stays at 2.0.0: changing it would
@@ -84,7 +99,7 @@ change that fingerprint.
 The full run folders are not stored here. The summary of every run is in
 `results/<experiment>/runs.csv`, the statistical tables of the article are in
 `figures/v21/`, and the data behind Figures 3 to 5 are in `paper/figures/data/`,
-so the reported numbers can be checked without running the simulator.
+so the numbers can be checked without running the simulator.
 `plot_figures.py` redraws Figures 3 to 5 from these files alone. Figures 1 and
 2 are drawn with Graphviz from the `.dot` files.
 
@@ -97,11 +112,19 @@ Names in the article and in the configuration files:
 | XGBoost-dual | `xgboost_dual` |
 | XGBoost-context | `xgboost_dual_context` |
 | Bandit with random controls (H5) | `bandit`, alarm off |
+| XGBoost-dual with memory | `xgboost_dual_memory` (`scripts/memory_agents.py`) |
+| Reconstructed rule | `rule_tree` |
+| Simulated channel, as is | `follow_channel` (`scripts/practice_agent.py`) |
 
 Seeds: 1 to 4 for tuning, 100 to 119 for the exploratory runs (exp02 to exp05),
-200 to 229 for the confirmatory runs (exp06, exp07).
+200 to 229 for Study 1 (exp06, exp07), 300 to 369 for Study 2 and 400 to 419 for
+its sensitivity analysis.
 
-## Analysis plan
+## Analysis plans
+
+`ANALYSIS_PLAN_v2.2.md` and `RESULTS_v2.2.md` cover Study 2. It corrects a flaw
+of Study 1: the bandit discounted old results and XGBoost-dual did not. The
+difference found in Study 1 was not replicated.
 
 `ANALYSIS_PLAN_v2.1.md` fixed the hypotheses, tests, corrections and seeds
 before the confirmatory runs. It is in French and dated by its commits:
