@@ -1,0 +1,4 @@
+# Simulated current selectivity, followed as it is (v2.2, amendment A3).
+agent:
+  name: follow_channel
+  params: {}

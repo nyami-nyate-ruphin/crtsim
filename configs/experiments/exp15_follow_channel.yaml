@@ -1,0 +1,9 @@
+# v2.2, amendment A3: the simulated ASYCUDA channel followed as it is.
+experiment: exp15_follow_channel
+base: base.yaml
+grid:
+  scenario: [S0, S1, S2, S3, S4]
+  agent: [follow_channel]
+seeds: {start: 300, count: 30}
+set:
+  logging.level: none

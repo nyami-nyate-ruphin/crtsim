@@ -67,3 +67,13 @@ XGBoost-dual also had more information than the bandit (all attributes, and the 
 **Runs.** S0 and S2, seeds 300 to 329. The two policies of part E with every price held at zero (exp13); XGBoost with quantile thresholds (exp14).
 
 **Tests on regret.** (P) with prices minus without, bandit and XGBoost, Holm over the four tests. (T) XGBoost without memory: dual prices (smoothing 1.0, exp12) minus thresholds, Holm over the two scenarios. Difference between the two price effects: described, not tested.
+
+## Amendment A3: a stronger stand-in for current practice (29 December 2026)
+
+**What was known.** Part B had been opened: the bandit's regret is 17 to 27 points below that of the reconstructed channel rule.
+
+**Problem.** That rule is a weak comparator. The decision tree learns channels in which controls are rare, so it proposes about 20 controls a week where the learning policies make about 80, and uses a quarter of the documentary capacity. The gap measures idle capacity as much as targeting.
+
+**Runs.** The channel proposed by the simulated ASYCUDA selectivity, followed as it is (exp15), S0 to S4, seeds 300 to 329. This stand-in is generous: its score is the true current risk of each declaration, hidden traits included, blurred by noise. It therefore follows changes in fraud without delay, which no real selectivity can do.
+
+**Tests (B2).** Regret of the bandit and of XGBoost with memory against this rule, Holm over the five scenarios for each policy.
